@@ -11,7 +11,8 @@ export type Session = {
   stale: boolean
   openConnect: () => void
   /** Runs a transaction, records it and refreshes. Returns null when nothing was sent. */
-  send: (tx: () => Promise<TxResult>) => Promise<TxResult | null>
+  /** Sends a transaction. Failures raise a toast with the reason unless `quiet` (the caller shows them itself). */
+  send: (tx: () => Promise<TxResult>, opts?: { quiet?: boolean }) => Promise<TxResult | null>
 }
 
 export const testAccountAllowed = (chainId: string) => chainId !== 'gnoland-1'

@@ -7,7 +7,7 @@ import { getPreview, postDemo, type DepositPreview, type TxResult, type Vault } 
 import * as wallet from '../lib/adena'
 import type { Session } from '../lib/session'
 import { fmt, GNOT, holdings, pairOf, shareToken, short, units, WUGNOT, type TokenMeta } from '../lib/tokens'
-import { Amt, Notice, Segmented, Spinner, TokenIcon } from './ui'
+import { Amt, Notice, Segmented, Spinner, Term, TokenIcon, Usd } from './ui'
 
 const TEST_CAP = 100000
 type Pick = 'GNOT' | 'WUGNOT' | 'GNS' | 'BOTH'
@@ -49,7 +49,7 @@ function AmountInput({ token, value, onChange, balance, max, menu, readOnly }: {
       {menu ?? <span className="token-chip"><TokenIcon token={token} size={22} />{token.symbol}</span>}
     </div>
     <div className="row meta">
-      <span>{balance == null ? '' : `Balance ${fmt(units(balance), 6)}`}</span>
+      <span className="worth">{Number(value) > 0 && <Usd n={Number(value)} token={token} />}{balance == null ? '' : `Balance ${fmt(units(balance), 6)}`}</span>
       {cap ? <span className="quick">
         <button type="button" onClick={() => onChange(String(units(Math.floor(cap / 2))))}>Half</button>
         <button type="button" onClick={() => onChange(String(units(cap)))}>Max</button>
@@ -88,7 +88,7 @@ function Review({ open, close, title, lines, steps, payer, confirm, run }: {
         {phase.at === 'done' ? confirmed : lines}
         {phase.at !== 'done' && <ol className={`steps ${phase.at}`}>
           {steps.map((s, i) => <li key={i}>
-            <span className="index">{i + 1}</span>
+            {steps.length > 1 && <span className="index">{i + 1}</span>}
             <span><strong>{s.label}</strong><small>{s.detail}</small></span>
           </li>)}
         </ol>}
@@ -132,7 +132,6 @@ function Deposit({ session, vault }: { session: Session; vault: Vault }) {
   const quote = useQuote(vault.id, raw0, raw1)
   const h = holdings(vault)
   const value = units(raw0) * h.price + units(raw1)
-  const estShares = vault.totalSupply && h.value ? (value / h.value) * units(vault.totalSupply) : null
   const over0 = bal0 != null && raw0 > bal0, over1 = bal1 != null && raw1 > bal1
   const overCap = test && raw0 > TEST_CAP
   const amountsOk = choice === 'BOTH' ? raw0 > 0 && raw1 > 0 : raw0 + raw1 > 0
@@ -144,6 +143,9 @@ function Deposit({ session, vault }: { session: Session; vault: Vault }) {
     : quote?.error ? 'Quote unavailable' : !quote ? 'Fetching quote…' : 'Review deposit'
   const ready = label === 'Review deposit'
   const q = quote?.data
+  // Value after the fitting swap the vault makes first, at the pool price; shares are that part of the vault.
+  const fitted = q ? (q.zeroForOne ? units(raw0 - q.swapIn) * h.price + units(raw1 + q.estOut) : units(raw0 + q.estOut) * h.price + units(raw1 - q.swapIn)) : value
+  const estShares = vault.totalSupply && h.value ? (fitted / h.value) * units(vault.totalSupply) : null
 
   const menu = !test && <Menu.Root>
     <Menu.Trigger className="token-chip select"><TokenIcon token={choice === 'GNS' ? t1 : in0} size={22} />{choice === 'BOTH' ? in0.symbol : choice === 'GNS' ? t1.symbol : in0.symbol}<CaretDown size={14} /></Menu.Trigger>
@@ -168,17 +170,19 @@ function Deposit({ session, vault }: { session: Session; vault: Vault }) {
   steps.push({ label: `Deposit into ${vault.symbol}`, detail: q ? `Swaps ${fmt(units(q.swapIn))} ${q.zeroForOne ? t0.symbol : t1.symbol} to fit the range, then adds liquidity to NFT #${vault.posId || 'new'}` : 'Adds liquidity to the vault position' })
 
   return <>
-    {test && <Notice title="Test account">Gimbal signs and pays the network fee on {snap.chainId}. Each deposit is capped at 0.1 GNOT.{balances?.gnot != null && <> The test account holds <Amt n={units(balances.gnot)} token={GNOT} />.</>}</Notice>}
+    {test && <Notice title={`Shared test account on ${snap.chainId}`}>Gimbal signs and pays the fee. Deposits (up to 0.1 GNOT each) and their shares stay in this account{balances?.gnot != null && <>, which holds <Amt n={units(balances.gnot)} token={GNOT} /> <Usd n={units(balances.gnot)} token={GNOT} /></>}. <button type="button" className="text-button" onClick={session.openConnect}>Use Adena</button> to deposit as yourself.</Notice>}
     <AmountInput token={choice === 'GNS' ? t1 : in0} value={a} onChange={setA} balance={choice === 'GNS' ? bal1 : bal0}
       max={test ? TEST_CAP : undefined} menu={menu || undefined} />
     {choice === 'BOTH' && <AmountInput token={t1} value={b} onChange={setB} balance={bal1} />}
     <dl className="quote" aria-live="polite">
-      <div><dt>You receive</dt><dd>{estShares != null && amountsOk
-        ? <span className="amt">≈ <NumberFlow value={estShares} format={{ maximumSignificantDigits: 4 }} /><TokenIcon token={shareToken(vault)} size={14} /></span>
+      <div className="receive"><dt><Term tip={test ? `Vault shares (${vault.symbol}) go to the shared test account, not to you. Connect Adena to hold your own.` : `Vault shares (${vault.symbol}), a GRC20 token. Withdraw them any time for your part of everything the vault holds.`}>You receive</Term></dt><dd>{estShares != null && amountsOk
+        ? <span className="amt">≈ <NumberFlow value={estShares} format={{ maximumSignificantDigits: 4 }} /><TokenIcon token={shareToken(vault)} size={18} /><small>{vault.symbol}</small></span>
         : <span className="amt">{vault.symbol}<TokenIcon token={shareToken(vault)} size={14} /></span>}</dd></div>
-      {q && amountsOk && <div><dt>Swapped to fit the range</dt><dd><Amt n={units(q.swapIn)} token={q.zeroForOne ? t0 : t1} /> → <Amt n={units(q.estOut)} token={q.zeroForOne ? t1 : t0} /></dd></div>}
-      <div><dt>Deposit fee</dt><dd>0%</dd></div>
-      <div><dt>Performance fee</dt><dd>10% of swap fees earned</dd></div>
+      {amountsOk && <div><dt><Term tip="The range needs both tokens in a set mix, so the vault swaps part of your deposit on GnoSwap first.">Fitting swap</Term></dt><dd>{q
+        ? <><Amt n={units(q.swapIn)} token={q.zeroForOne ? t0 : t1} /> → <Amt n={units(q.estOut)} token={q.zeroForOne ? t1 : t0} /></>
+        : quote?.error ? <span className="muted">Quote unavailable</span> : <span className="placeholder" aria-label="Getting a quote" />}</dd></div>}
+      <div><dt><Term tip="Gimbal charges nothing to deposit or withdraw. The swap above pays GnoSwap's usual swap fees.">Gimbal deposit fee</Term></dt><dd>0%</dd></div>
+      <div><dt><Term tip="Taken only from the swap fees the position earns: 7% to the Gimbal treasury, 3% to whoever sends the transaction that collects them. Your deposit itself is never charged.">Performance fee</Term></dt><dd>10% of swap fees earned</dd></div>
     </dl>
     <button className="button primary block" disabled={!!signer && !ready}
       onClick={() => signer ? setOpen(true) : session.openConnect()}>{label}</button>
@@ -188,19 +192,20 @@ function Deposit({ session, vault }: { session: Session; vault: Vault }) {
       payer={test ? `Signed and paid by Gimbal's test account ${short(signer!.address)} on ${snap.chainId}.` : `Signed in Adena as one transaction. Network fee paid by ${short(signer?.address ?? '')}.`}
       steps={steps}
       lines={<div className="review-lines">
-        <div><small>You deposit</small><strong>{raw0 > 0 && <><TokenIcon token={in0} size={22} />{fmt(units(raw0), 6)} {in0.symbol}</>}{raw0 > 0 && raw1 > 0 && ' + '}{raw1 > 0 && <><TokenIcon token={t1} size={22} />{fmt(units(raw1), 6)} {t1.symbol}</>}</strong></div>
+        <div><small>You deposit</small><strong>{raw0 > 0 && <><TokenIcon token={in0} size={22} />{fmt(units(raw0), 6)} {in0.symbol}</>}{raw0 > 0 && raw1 > 0 && ' + '}{raw1 > 0 && <><TokenIcon token={t1} size={22} />{fmt(units(raw1), 6)} {t1.symbol}</>}</strong><Usd parts={[[units(raw0), in0], [units(raw1), t1]]} /></div>
         {estShares != null && <div><small>You receive</small><strong><TokenIcon token={shareToken(vault)} size={22} />≈ {fmt(estShares)} {vault.symbol}</strong></div>}
       </div>}
       run={() => session.send(() => test
         ? postDemo('deposit', { vaultId: vault.id, amt0: raw0, amt1: raw1 })
-        : wallet.deposit(signer!.address, snap.activeRealmPath, snap.realmAddr!, vault.id, raw0, raw1, key0, key1, wrap))
+        : wallet.deposit(signer!.address, snap.activeRealmPath, snap.realmAddr!, vault.id, raw0, raw1, key0, key1, wrap), { quiet: true })
         .then(r => { if (r?.ok) { setA(''); setB('') } return r })} />
   </>
 }
 
 function Withdraw({ session, vault }: { session: Session; vault: Vault }) {
   const { snap, signer, balances } = session
-  const { t0, t1 } = pairOf(vault)
+  // Withdraw pays out the pool's tokens: wrapped GNOT (WUGNOT), not native GNOT.
+  const { out0: t0, out1: t1 } = pairOf(vault)
   const [a, setA] = useState('')
   const [open, setOpen] = useState(false)
   const shares = balances?.shares[vault.id]
@@ -210,11 +215,16 @@ function Withdraw({ session, vault }: { session: Session; vault: Vault }) {
   const wallets = signer?.kind === 'wallet'
   const label = !signer ? 'Connect wallet' : !wallets ? 'Connect Adena to withdraw'
     : !raw ? 'Enter an amount' : shares != null && raw > shares ? `Not enough ${vault.symbol}` : 'Review withdrawal'
+  // The shared test account can't sign a withdrawal for you: say so before showing an amount to fill in.
+  if (signer?.kind === 'test') return <>
+    <Notice title="The test account's shares stay with it">Withdrawals return tokens to the wallet that owns the shares. Connect Adena, deposit, and you can withdraw your own any time.</Notice>
+    <button className="button primary block" onClick={session.openConnect}>Connect Adena</button>
+  </>
   return <>
     <AmountInput token={shareToken(vault)} value={a} onChange={setA} balance={shares} />
     <dl className="quote">
-      <div><dt>You receive</dt><dd>{raw ? <><Amt n={h.a0 * part} token={t0} /> + <Amt n={h.a1 * part} token={t1} /></> : `${t0.symbol} + ${t1.symbol}`}</dd></div>
-      <div><dt>Withdrawal fee</dt><dd>0%</dd></div>
+      <div><dt><Term tip="WUGNOT is GNOT wrapped for GnoSwap, one for one. The wugnot realm’s Withdraw turns it back into GNOT.">You receive</Term></dt><dd>{raw ? <><Amt n={h.a0 * part} token={t0} /> + <Amt n={h.a1 * part} token={t1} /> <Usd parts={[[h.a0 * part, t0], [h.a1 * part, t1]]} /></> : `${t0.symbol} + ${t1.symbol}`}</dd></div>
+      <div><dt><Term tip="Gimbal charges nothing to withdraw. You get your part of the position and of its uncollected fees.">Withdrawal fee</Term></dt><dd>0%</dd></div>
     </dl>
     <button className="button primary block" disabled={wallets && label !== 'Review withdrawal'}
       onClick={() => wallets ? setOpen(true) : session.openConnect()}>{label}</button>
@@ -223,7 +233,7 @@ function Withdraw({ session, vault }: { session: Session; vault: Vault }) {
       steps={[{ label: `Redeem ${fmt(units(raw), 6)} ${vault.symbol}`, detail: `Removes your share of NFT #${vault.posId} and collects its fees` }]}
       lines={<div className="review-lines"><div><small>You receive</small><strong>
         <TokenIcon token={t0} size={22} />{fmt(h.a0 * part)} {t0.symbol} + <TokenIcon token={t1} size={22} />{fmt(h.a1 * part)} {t1.symbol}</strong></div></div>}
-      run={() => session.send(() => wallet.withdraw(signer!.address, snap.activeRealmPath, vault.id, raw))
+      run={() => session.send(() => wallet.withdraw(signer!.address, snap.activeRealmPath, vault.id, raw), { quiet: true })
         .then(r => { if (r?.ok) setA(''); return r })} />
   </>
 }

@@ -35,6 +35,8 @@ export type Vault = {
   /** False while GnoSwap cannot serve the 5-minute TWAP; deposit, compound and rebalance would revert. */
   oracleReady?: boolean
   history?: { time: number; posId: number; spot: number; twap: number; lower: number; upper: number }[]
+  /** Receipts of range moves sent through the server, matched to history by block time. */
+  receipts?: { time: number | null; height: number; txHash: string; explorerUrl: string }[]
 }
 
 export type PoolInfo = {
@@ -68,6 +70,8 @@ export type Snapshot = {
   vaults: Vault[]
   pools: PoolInfo[]
   policies: PolicyInfo[]
+  /** USD per token symbol, from GnoSwap's mainnet prices. */
+  usd?: Record<string, number>
 }
 
 export type TxOk = { ok: true; func: string; txHash: string; height: number; gasUsed: number; explorerUrl: string }

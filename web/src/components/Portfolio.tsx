@@ -4,7 +4,7 @@ import type { TxOk } from '../lib/api'
 import type { Session } from '../lib/session'
 import { GNOT, GNS, holdings, pairOf, pct, shareToken, short, vaultName, units, WUGNOT } from '../lib/tokens'
 import { statusOf } from './VaultPage'
-import { Amt, Notice, Pair } from './ui'
+import { Amt, Notice, Pair, Usd } from './ui'
 
 export function Portfolio({ session, recent }: { session: Session; recent: TxOk[] }) {
   const { snap, signer, balances } = session
@@ -30,26 +30,27 @@ export function Portfolio({ session, recent }: { session: Session; recent: TxOk[
     </header>
 
     <dl className="summary card">
-      <div><dt>In vaults</dt><dd>{balances ? <><NumberFlow value={total} format={{ maximumSignificantDigits: 5 }} /> <small>GNS</small></> : '–'}</dd></div>
-      {balances?.gnot != null && <div><dt>Wallet GNOT</dt><dd><Amt n={units(balances.gnot)} token={GNOT} size={18} /></dd></div>}
-      <div><dt>Wallet WUGNOT</dt><dd>{balances ? <Amt n={units(balances.wugnot)} token={WUGNOT} size={18} /> : '–'}</dd></div>
-      <div><dt>Wallet GNS</dt><dd>{balances ? <Amt n={units(balances.gns)} token={GNS} size={18} /> : '–'}</dd></div>
+      <div><dt>In vaults</dt><dd>{balances ? <><NumberFlow value={total} format={{ maximumSignificantDigits: 5 }} /> <small>GNS</small></> : '–'}</dd>{balances && <Usd parts={rows.flatMap(r => { const { t0, t1 } = pairOf(r.v); return [[r.a0, t0], [r.a1, t1]] as [number, typeof t0][] })} />}</div>
+      {balances?.gnot != null && <div><dt>Wallet GNOT</dt><dd><Amt n={units(balances.gnot)} token={GNOT} size={18} /></dd><Usd n={units(balances.gnot)} token={GNOT} /></div>}
+      <div><dt>Wallet WUGNOT</dt><dd>{balances ? <Amt n={units(balances.wugnot)} token={WUGNOT} size={18} /> : '–'}</dd>{balances && <Usd n={units(balances.wugnot)} token={WUGNOT} />}</div>
+      <div><dt>Wallet GNS</dt><dd>{balances ? <Amt n={units(balances.gns)} token={GNS} size={18} /> : '–'}</dd>{balances && <Usd n={units(balances.gns)} token={GNS} />}</div>
     </dl>
 
     <section className="card flush">
       <div className="card-head padded"><h2>Vault positions</h2></div>
-      {rows.length ? <div className="table-wrap"><table className="vaults stack">
+      {!balances ? <p className="empty padded">{session.balanceError ? 'Balances are unavailable right now. They retry on their own.' : 'Loading your vault shares…'}</p>
+        : rows.length ? <div className="table-wrap"><table className="vaults stack">
         <thead><tr><th>Vault</th><th>Range</th><th className="num">Shares</th><th className="num">Share of vault</th><th className="num">Holds</th><th className="num">Value</th></tr></thead>
         <tbody>{rows.map(({ v, mine, share, value, a0, a1 }) => {
           const { t0, t1 } = pairOf(v)
           const s = statusOf(v)
           return <tr key={v.id} onClick={() => { window.location.hash = `#/vault/${v.id}` }}>
             <td><a className="vault-cell" href={`#/vault/${v.id}`} onClick={e => e.stopPropagation()}><Pair t0={t0} t1={t1} size={24} /><strong>{vaultName(v)}</strong></a></td>
-            <td><span className={`state ${s.tone}`}>{s.word}</span></td>
+            <td className="status"><span className={`state ${s.tone}`}>{s.word}</span></td>
             <td className="num hide-phone"><Amt n={units(mine)} token={shareToken(v)} /></td>
             <td className="num hide-phone">{pct(share)}</td>
-            <td className="num hide-phone"><span className="holds"><Amt n={a0} token={t0} /><Amt n={a1} token={t1} /></span></td>
-            <td className="num"><Amt n={value} token={t1} /></td>
+            <td className="num hide-phone"><span className="holds"><Amt n={a0} token={t0} /><Amt n={a1} token={t1} /></span><Usd parts={[[a0, t0], [a1, t1]]} /></td>
+            <td className="num"><Amt n={value} token={t1} /><Usd parts={[[a0, t0], [a1, t1]]} /></td>
           </tr>
         })}</tbody>
       </table></div>

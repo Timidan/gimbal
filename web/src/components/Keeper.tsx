@@ -5,7 +5,7 @@ import type { Session } from '../lib/session'
 import { pairOf, rangeWidth, vaultName } from '../lib/tokens'
 import { Code } from './Code'
 import { statusOf } from './VaultPage'
-import { Notice, Pair, Spinner } from './ui'
+import { Notice, Pair, Spinner, Term } from './ui'
 
 const REASONS: Record<string, string> = {
   'spot within hysteresis band': 'Price is inside the trigger lines',
@@ -33,11 +33,11 @@ function Row({ session, vault }: { session: Session; vault: Vault }) {
     <td><a className="vault-cell" href={`#/vault/${vault.id}`}><Pair t0={t0} t1={t1} size={22} /><strong>{vaultName(vault)}</strong></a></td>
     <td><span className={`state ${s.tone}`}>{s.word}</span></td>
     <td className="num hide-phone">{dev} / {vault.maxDeviation} ticks</td>
-    <td className="num hide-phone">{vault.cooldown}s</td>
+    <td className="num hide-phone">{vault.rebalanceNote === 'rebalance cooldown' ? 'Cooling down' : `${vault.cooldown}s`}</td>
     <td className="note"><span className={vault.canRebalance ? 'state good' : 'state muted'}>{vault.canRebalance ? 'Ready' : REASONS[vault.rebalanceNote] ?? vault.rebalanceNote}</span></td>
     <td className="num actions">
-      <button className="button secondary sm" disabled={!vault.posId || !!acting || session.busy} onClick={() => act('compound')}>{acting === 'compound' && <Spinner />}Compound</button>
       <button className="button secondary sm" disabled={!vault.canRebalance || !!acting || session.busy} onClick={() => act('rebalance')}>{acting === 'rebalance' && <Spinner />}Rebalance</button>
+      <button className="button secondary sm" disabled={!vault.posId || vault.oracleReady === false || !!acting || session.busy} onClick={() => act('compound')}>{acting === 'compound' && <Spinner />}Compound fees</button>
     </td>
   </tr>
 }
@@ -60,7 +60,7 @@ export function Keeper({ session }: { session: Session }) {
     <div className="table-wrap card flush">
       <table className="vaults keeper stack">
         <thead><tr>
-          <th>Vault</th><th>Range</th><th className="num">Price vs 5-min average</th><th className="num">Cooldown</th><th>Rebalance</th>
+          <th>Vault</th><th>Range</th><th className="num"><Term tip="How far the price is from its 5-minute average. Above the vault's limit, no move is allowed, so a one-block spike can't force one.">Price vs 5-min average</Term></th><th className="num"><Term tip="The shortest time allowed between two moves of the same vault.">Cooldown</Term></th><th>Rebalance</th>
           <th><span className="sr-only">Actions</span></th>
         </tr></thead>
         <tbody>{[...session.snap.vaults].sort((a, b) => rangeWidth(a) - rangeWidth(b)).map(v => <Row key={v.id} session={session} vault={v} />)}</tbody>
@@ -68,9 +68,9 @@ export function Keeper({ session }: { session: Session }) {
     </div>
     <section className="card bot">
       <div className="card-head"><h2>Run a keeper bot</h2></div>
-      <Notice title="The bot signs with your own key">It checks every vault every 30 seconds and calls Rebalance when one is ready. Start with a dry run.</Notice>
-      <Code label="Dry run" source="node scripts/gimbal-keeper.mjs --once --dry-run" />
-      <Code label="Run" source="node scripts/gimbal-keeper.mjs --execute" />
+      <Notice title="The bot signs with your own key">It checks every vault every 30 seconds and calls Rebalance when one is ready. Run it from a clone of <a className="link" href="https://github.com/Timidan/gimbal#run-it" target="_blank" rel="noreferrer">the repository</a> with a funded gnokey key, and start with a dry run.</Notice>
+      <Code command label="Dry run" source="node scripts/gimbal-keeper.mjs --once --dry-run" />
+      <Code command label="Run" source="node scripts/gimbal-keeper.mjs --execute" />
       {script?.source ? <details className="source"><summary>Read the full script</summary><Code label={script.filename} source={script.source} /></details>
         : error ? <p role="alert" className="error">{error}</p> : <p className="muted"><Spinner /> Loading the script</p>}
     </section>

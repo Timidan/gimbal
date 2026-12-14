@@ -1,6 +1,6 @@
 import { toast } from 'sonner'
 
-export function Code({ source, label, download }: { source: string; label: string; download?: string }) {
+export function Code({ source, label, download, command = false }: { source: string; label: string; download?: string; command?: boolean }) {
   async function copy() {
     try {
       await navigator.clipboard.writeText(source)
@@ -9,7 +9,7 @@ export function Code({ source, label, download }: { source: string; label: strin
       toast.error('Clipboard unavailable. Select the text to copy it.')
     }
   }
-  return <div className="code">
+  return <div className={command ? 'code command' : 'code'}>
     <div className="line">
       <span className="mono">{label}</span>
       <div className="tools">

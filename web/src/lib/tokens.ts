@@ -3,6 +3,18 @@ import { price } from './clmm'
 
 export type TokenMeta = { symbol: string; logo?: string; name?: string }
 
+let usdTable: Record<string, number> = {}
+let usdMainnet = false
+/** Called with each snapshot: dollar prices come from GnoSwap's mainnet API. */
+export function setUsd(table: Record<string, number> | undefined, chainId: string) { usdTable = table ?? {}; usdMainnet = chainId === 'gnoland-1' }
+export const usdPrice = (t: TokenMeta) => usdTable[t.symbol]
+export const usdIsMainnet = () => usdMainnet
+export function fmtUsd(n: number) {
+  if (n === 0) return '$0'
+  if (n < 0.01) return '<$0.01'
+  return n.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: n < 1000 ? 2 : 0 })
+}
+
 export const GNOT: TokenMeta = { symbol: 'GNOT', logo: '/tokens/gnot.svg', name: "Gno.land's coin" }
 export const WUGNOT: TokenMeta = { symbol: 'WUGNOT', logo: '/tokens/wugnot.svg', name: 'GNOT wrapped for GnoSwap' }
 export const GNS: TokenMeta = { symbol: 'GNS', logo: '/tokens/gns.svg', name: "GnoSwap's token" }
@@ -34,7 +46,9 @@ export function pairOf(v: { poolKey: string; token0?: string; token1?: string; f
   const [k0, k1, fee] = v.poolKey.split(':')
   const key0 = v.token0 || k0
   const key1 = v.token1 || k1
-  return { key0, key1, t0: tokenMeta(key0), t1: tokenMeta(key1), fee: v.fee ?? Number(fee) }
+  // t0/t1 are what a depositor puts in (GNOT for wrapped GNOT); out0/out1 are the tokens the vault actually pays out.
+  const out = (k: string) => k === 'gno.land/r/gnoland/wugnot.wugnot' ? WUGNOT : tokenMeta(k)
+  return { key0, key1, t0: tokenMeta(key0), t1: tokenMeta(key1), out0: out(key0), out1: out(key1), fee: v.fee ?? Number(fee) }
 }
 
 export const feeLabel = (fee: number) => `${(fee / 10000).toLocaleString('en-US', { maximumFractionDigits: 2 })}%`

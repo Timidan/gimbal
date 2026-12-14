@@ -26,14 +26,15 @@ export function tokens(pair: Pair) {
 
 export const primaryPool = (pools: PoolInfo[]) => pools.find(p => tokens(p).supported && p.fee === 3000)
 
-export function PoolPicker({ pools, pool, select }: { pools: PoolInfo[]; pool: PoolInfo; select: (key: string) => void }) {
+export function PoolPicker({ pools, pool, select, test = false }: { pools: PoolInfo[]; pool: PoolInfo; select: (key: string) => void; test?: boolean }) {
   return <label className="field">GnoSwap pool
     <select value={pool.poolKey} onChange={e => select(e.target.value)}>
       {pools.map(p => {
-        const { a, b } = tokens(p)
-        return <option key={p.poolKey} value={p.poolKey}>{a} / {b} · {feeTier(p.fee)}</option>
+        const { a, b, supported } = tokens(p)
+        return <option key={p.poolKey} value={p.poolKey}>{a} / {b} · {feeTier(p.fee)}{test && !supported ? ' · deposits need Adena' : ''}</option>
       })}
     </select>
+    {test && !tokens(pool).supported && <small className="muted">The test account only funds WUGNOT/GNS. A vault on this pool takes deposits from Adena.</small>}
   </label>
 }
 

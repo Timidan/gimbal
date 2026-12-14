@@ -19,32 +19,31 @@ function replay(points: PricePoint[], policy: string) {
     if (t >= lo && t < hi) gimbalIn++
     if (t >= fixed[0] && t < fixed[1]) fixedIn++
     const [l, h, move] = band(t, t, 60, lo, hi, width, trigger, skew)
-    if (move && i > 0) { [lo, hi] = [l, h]; steps.push({ time: points[i].time, lower: lo, upper: hi }) }
+    if (move && i > 0) { [lo, hi] = [l, h]; steps.push({ time: points[i + 1]?.time ?? points[i].time + 86400, lower: lo, upper: hi }) }
   })
   return { steps, fixed, moves: steps.length - 1, gimbalIn, fixedIn, days: ticks.length }
 }
 
 export function Explainer({ pool, policy }: { pool: string; policy: string }) {
   const [points, setPoints] = useState<PricePoint[] | null>(null)
-  useEffect(() => { getPrices(pool, 'daily').then(r => setPoints(r.points)).catch(() => setPoints([])) }, [pool])
+  useEffect(() => { getPrices(pool, 'daily').then(r => setPoints(r.points.filter(p => p.time + 86400 <= Date.now() / 1000))).catch(() => setPoints([])) }, [pool])
   const sim = useMemo(() => points && points.length > 1 ? replay(points, policy) : null, [points, policy])
 
   if (!points) return <figure className="explainer loading-chart" aria-busy="true" />
   if (!sim) return null
   return <figure className="explainer">
+    <p className="sim-head"><strong>Historical simulation</strong> on GnoSwap mainnet’s daily GNOT/GNS closes, {day(points[0].time)} to {day(points.at(-1)!.time)}. Not the live testnet price.</p>
     <figcaption>
       <div className="lane">
         <span className="key gimbal-key">{strategyName(policy)} with Gimbal</span>
-        <strong>In range {sim.gimbalIn} of {sim.days} days</strong>
-        <small>Moved {sim.moves}×</small>
+        <strong>{sim.gimbalIn} of {sim.days} closes in range</strong>
+        <small>{sim.moves} simulated moves</small>
       </div>
       <div className="lane">
         <span className="key fixed-key">Same range, set once</span>
-        <strong>In range {sim.fixedIn} of {sim.days} days</strong>
-        <small>Earns nothing on the other days</small>
+        <strong>{sim.fixedIn} of {sim.days} closes in range</strong>
       </div>
     </figcaption>
     <RangeChart points={points} steps={sim.steps} dashed={sim.fixed} height={300} />
-    <small className="note">Simulated on GnoSwap’s daily GNOT/GNS closes, {day(points[0].time)} to {day(points.at(-1)!.time)}</small>
   </figure>
 }

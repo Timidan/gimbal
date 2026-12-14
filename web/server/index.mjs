@@ -88,6 +88,18 @@ async function abci(qpath, data) {
 const qeval = (pkg, expr) => abci('vm/qeval', `${pkg}.${expr}`)
 const qfile = (file) => abci('vm/qfile', file)
 
+// Registered strategies, read from the realm's own page ("## Strategies" lists `name`: description). Cached a minute.
+let policyCache = { at: 0, realm: '', list: null }
+async function registeredPolicies(realm) {
+  if (policyCache.list && policyCache.realm === realm && Date.now() - policyCache.at < 60000) return policyCache.list
+  const md = await abci('vm/qrender', `${realm}:`)
+  const section = md.split('## Strategies')[1]?.split('\n## ')[0] ?? ''
+  const list = [...section.matchAll(/^- \*\*`([^`]+)`\*\*: (.*)$/gm)]
+    .map(([, name, d]) => ({ name, description: d.replace(/\\(.)/g, '$1') }))
+  if (list.length) policyCache = { at: Date.now(), realm, list }
+  return list.length ? list : POLICIES
+}
+
 // Gno qeval prints one `(value type)` tuple per line.
 function gnoString(out) {
   const m = out.match(/^\("((?:[^"\\]|\\.)*)" string\)/)
@@ -183,6 +195,17 @@ function sample(poolKey, tick) {
   save('prices', Object.fromEntries(samples))
 }
 
+// Receipts of the range moves this server sent, by vault id, so a move in the history links to its transaction.
+// ponytail: only moves sent through this server (the test account) get a receipt; a wallet or keeper-bot move shows without one.
+const receipts = load('receipts')
+async function noteReceipt(vaultId, r) {
+  if (!r?.ok || !r.height) return
+  const b = await rpc('block', { height: String(r.height) }).catch(() => null)
+  const time = b ? Math.floor(Date.parse(b.block.header.time) / 1000) : null
+  ;(receipts[vaultId] ??= []).push({ time, height: r.height, txHash: r.txHash, explorerUrl: r.explorerUrl })
+  save('receipts', receipts)
+}
+
 /** Earliest time this server saw the vault hold its current range; the chart draws the range from here, not before. */
 const rangesSeen = load('ranges')
 function rangeSince(realm, v) {
@@ -210,6 +233,14 @@ async function gnoswap(pathname, ttl = 10 * 60000) {
     if (hit) return hit.data // stale beats nothing
     throw e
   }
+}
+// USD per token from GnoSwap's price API (mainnet prices; testnet tokens have none of their own).
+const USD_PATHS = { ugnot: 'GNOT', 'gno.land/r/gnoland/wugnot.wugnot': 'WUGNOT', 'gno.land/r/gnoswap/gns.GNS': 'GNS' }
+async function usdPrices() {
+  const rows = await gnoswap('/tokens/prices', 5 * 60000)
+  const out = {}
+  for (const r of rows) if (USD_PATHS[r.path] && Number(r.usd) > 0) out[USD_PATHS[r.path]] = Number(r.usd)
+  return out
 }
 const candlePoints = (rows) => rows.map((r) => ({ time: Math.floor(Date.parse(r.start) / 1000), price: Number(r.close) }))
 
@@ -245,6 +276,7 @@ async function loadPrimaryPool() {
 }
 
 let vaultCache = { at: 0, data: null }
+let lastUsd = {}
 async function snapshot(force = false) {
   if (!force && vaultCache.data && Date.now() - vaultCache.at < 4000) return vaultCache.data
   const realm = REALM
@@ -254,8 +286,13 @@ async function snapshot(force = false) {
     rpc('status'),
   ])
 
-  const pools = await loadAvailablePools(force).catch(() => [])
-  const policies = POLICIES
+  const [pools, policies, usd] = await Promise.all([
+    loadAvailablePools(force).catch(() => []),
+    registeredPolicies(realm).catch(() => POLICIES),
+    // Dollar prices are optional: a slow price API never holds up the page.
+    Promise.race([usdPrices(), new Promise((r) => setTimeout(r, 1500, null))]).then((u) => u ?? lastUsd, () => lastUsd),
+  ])
+  if (usd && Object.keys(usd).length) lastUsd = usd
 
   const data = {
     activeRealmPath: realm,
@@ -266,9 +303,10 @@ async function snapshot(force = false) {
     blockHeight: Number(status.sync_info.latest_block_height),
     keeper: KEEPER,
     pool,
-    vaults: vaults.map((v) => ({ ...v, rangeSince: v.posId ? rangeSince(realm, v) : null })),
+    vaults: vaults.map((v) => ({ ...v, rangeSince: v.posId ? rangeSince(realm, v) : null, receipts: receipts[v.id] ?? [] })),
     pools,
     policies,
+    usd,
   }
   vaultCache = { at: Date.now(), data }
   return data
@@ -346,7 +384,7 @@ async function ensureKeeperToken(tokenRealm, tokenName, needed, realmAddr, prep)
       const topUp = Math.max(needed * 5, 500000)
       const r = await gnokeyCall({ pkgpath: WUGNOT, func: 'Deposit', send: `${topUp}ugnot`, gasWanted: 30000000, gasFee: '30000ugnot' })
       if (!r.ok) return r
-      prep.push(r)
+      prep.push({ ...r, func: 'Wrap GNOT' }) // wugnot's function is also called Deposit: two "Deposit" receipts read as a double charge
     } else {
       return { ok: false, error: `insufficient keeper ${tokenName}`, reason: `Demo keeper holds ${bal} ${tokenName} (needed ${needed}). Use Adena Wallet or WUGNOT zap.` }
     }
@@ -534,8 +572,11 @@ const vaultTxRoute = (run) => handle((req) => serialize(async () => {
 app.use('/api/demo', (_req, res, next) => CHAIN_ID === 'gnoland-1'
   ? res.status(403).json({ ok: false, error: 'test account off', reason: 'The test account only runs on testnets' }) : next())
 app.post('/api/demo/deposit', vaultTxRoute((id, req) => demoDeposit(id, req)))
-app.post('/api/demo/rebalance', vaultTxRoute((id, _req, snap) =>
-  gnokeyCall({ pkgpath: snap.activeRealmPath, func: 'Rebalance', args: [id, 0], gasWanted: 700000000, gasFee: '700000ugnot' })))
+app.post('/api/demo/rebalance', vaultTxRoute(async (id, _req, snap) => {
+  const r = await gnokeyCall({ pkgpath: snap.activeRealmPath, func: 'Rebalance', args: [id, 0], gasWanted: 700000000, gasFee: '700000ugnot' })
+  await noteReceipt(id, r).catch((e) => console.error("receipt not saved", e.message)) // the tx already landed: never report it as failed
+  return r
+}))
 app.post('/api/demo/compound', vaultTxRoute((id, _req, snap) =>
   gnokeyCall({ pkgpath: snap.activeRealmPath, func: 'Compound', args: [id, 0], gasWanted: 600000000, gasFee: '600000ugnot' })))
 

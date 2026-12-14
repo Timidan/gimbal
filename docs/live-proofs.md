@@ -1,4 +1,6 @@
-# Keel Live `onyx-1` Deployment & Proof Receipts
+# Keel on `onyx-1`: deployments and receipts
+
+Keel was Gimbal's name until 13 Dec 2026. These packages and realms are the earlier build and are not used by the app. Gimbal's own receipts are in the README.
 
 **Chain:** `onyx-1`  
 **RPC (Primary / Failover):** `https://gno.rpc.testnet.cumulo.me:443` / `https://rpc.onyx.testnets.gno.land`  

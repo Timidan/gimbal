@@ -1,8 +1,9 @@
 import { useId } from 'react'
 import { motion } from 'motion/react'
 import { Tooltip } from '@base-ui/react/tooltip'
+import { Popover } from '@base-ui/react/popover'
 import { CircleNotch, Info, Warning } from '@phosphor-icons/react'
-import { fmt, type TokenMeta } from '../lib/tokens'
+import { fmt, fmtUsd, usdIsMainnet, usdPrice, type TokenMeta } from '../lib/tokens'
 
 /** Hover or focus hint. Used for token names, so logos can stand in for tickers. */
 export function Tip({ text, children }: { text: string; children: React.ReactElement }) {
@@ -14,6 +15,34 @@ export function Tip({ text, children }: { text: string; children: React.ReactEle
       </Tooltip.Positioner>
     </Tooltip.Portal>
   </Tooltip.Root>
+}
+
+/** An explanation that opens on hover with a mouse, and on tap or Enter elsewhere (tooltips never open on touch). */
+export function Explain({ tip, className, label, children }: { tip: string; className: string; label?: string; children: React.ReactNode }) {
+  return <Popover.Root>
+    <Popover.Trigger openOnHover delay={150} closeDelay={80} className={className} aria-label={label}>{children}</Popover.Trigger>
+    <Popover.Portal>
+      <Popover.Positioner className="layer" sideOffset={8}>
+        <Popover.Popup className="tip">{tip}</Popover.Popup>
+      </Popover.Positioner>
+    </Popover.Portal>
+  </Popover.Root>
+}
+
+/** A label a newcomer may not know: dotted underline, explanation on hover, tap or Enter. */
+export function Term({ tip, children }: { tip: string; children: React.ReactNode }) {
+  return <Explain tip={tip} className="term">{children}</Explain>
+}
+
+/** Dollar value of an amount, from GnoSwap's prices; nothing when no price is known. */
+export function Usd({ n, token, parts }: { n?: number; token?: TokenMeta; parts?: [number, TokenMeta][] }) {
+  const legs = parts ?? (token && n != null ? [[n, token] as [number, TokenMeta]] : [])
+  if (!legs.length || legs.some(([, t]) => !usdPrice(t))) return null
+  const total = legs.reduce((s, [a, t]) => s + a * usdPrice(t)!, 0)
+  const rates = [...new Set(legs.map(([, t]) => t))].map(t => `1 ${t.symbol} = $${Number(usdPrice(t)!.toPrecision(3))}`).join(', ')
+  const why = usdIsMainnet() ? `At GnoSwap prices: ${rates}.` : `At GnoSwap mainnet prices: ${rates}. Testnet tokens have no value.`
+  if (total <= 0) return null
+  return <Explain tip={why} className="usd">{total < 0.01 ? '' : '≈ '}{fmtUsd(total)}</Explain>
 }
 
 export function TokenIcon({ token, size = 20 }: { token: TokenMeta; size?: number }) {

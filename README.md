@@ -4,7 +4,7 @@ GnoSwap liquidity that stays on the price: deposit GNOT into a vault that keeps 
 
 ![Gimbal's home page: a range chart beside the deposit panel](docs/screenshot.png)
 
-*The app on the local mainnet fork (chain `dev`), with the test account signing.*
+*The home page on testnet `onyx-1` (gimbal.timidan.xyz), with the test account signing.*
 
 Try it at **[gimbal.timidan.xyz](https://gimbal.timidan.xyz)** (testnet `onyx-1`; the Test account deposits without a wallet). Gimbal is live on testnet: [vault realm `r/gimbal`](https://onyx.testnets.gno.land/r/g10u9tx2dlqmyct604nej6t36z6ncuwhp4hhe3ct/gimbal), [library `p/gimbal`](https://onyx.testnets.gno.land/p/g10u9tx2dlqmyct604nej6t36z6ncuwhp4hhe3ct/gimbal), [strategy realm `r/gimbal_demo`](https://onyx.testnets.gno.land/r/g10u9tx2dlqmyct604nej6t36z6ncuwhp4hhe3ct/gimbal_demo). It was called Keel until 13 Dec 2026; that build's receipts are kept below. Links to the mainnet deployment and the video go here once they exist.
 
@@ -26,6 +26,8 @@ Try it at **[gimbal.timidan.xyz](https://gimbal.timidan.xyz)** (testnet `onyx-1`
 - `r/gimbal_demo/`: a separate realm that registers a strategy.
 - `scripts/gimbal-keeper.mjs`: a keeper bot with no dependencies. It reads every vault and calls `Rebalance` where allowed.
 - `scripts/fork-mainnet.sh`, `scripts/fork-seed.sh`: the local mainnet fork described below.
+- `deploy/`: the Dockerfile and compose file the hosted app runs from.
+- `probe/`: the first GnoSwap probe (wrap, swap, mint, reposition), run under the name Keel; results in `docs/probe-results.md`.
 - `web/`: the app (Vite, React, an Express API). Vaults, a vault page, Portfolio, Strategies, Keeper and Create a vault. On testnets a server-held test account can sign small deposits; on `gnoland-1` every write goes through Adena and the test account is off.
 
 ## Evidence
@@ -38,6 +40,10 @@ Try it at **[gimbal.timidan.xyz](https://gimbal.timidan.xyz)** (testnet `onyx-1`
 - **Cost.** Storage: `p/gimbal` 80,119 bytes, `r/gimbal` 102,807 bytes, `r/gimbal_demo` 4,849 bytes, 18.8 GNOT at 100 ugnot per byte. Gas: Deposit 266–290M, Rebalance 309M, Withdraw 132–136M, CreateVault 34M. Mainnet's block gas limit is 3B.
 - **Staking.** GnoSwap's staker holds a staked position's NFT and refuses `IncreaseLiquidity`, `DecreaseLiquidity` and `Reposition` on it, and each restake restarts the warm-up at 30%. Gimbal's vaults are not staked, so they earn swap fees but not the GNS emissions staked positions receive.
 
+### Replay on mainnet prices
+
+The home page replays GnoSwap mainnet's daily GNOT/GNS closes from 16 Sep to 13 Dec 2026 through the `tight-fee` settings (`web/src/components/Explainer.tsx`, a TypeScript copy of `p/gimbal`'s band rule). A range set once around the first close holds 1 of 89 closes in range. The same range moved by Gimbal holds 85 of 89, with 6 moves. It is a simulation on daily closes, not a record of live trading.
+
 ### Testnet receipts (`onyx-1`)
 
 | Action | Block | Gas used | Transaction | Result |
@@ -47,8 +53,12 @@ Try it at **[gimbal.timidan.xyz](https://gimbal.timidan.xyz)** (testnet `onyx-1`
 | Submit `r/gimbal` | 1842242 | 45,973,387 | [`m9ikgaYy...`](https://gnoscan.io/transactions/details?txhash=m9ikgaYyET8UL2bjnXm3NekL3bW7aYbW4clUrDsQF0w%3D&chainId=onyx-1) | Parked |
 | Enable `r/gimbal` | 1842249 | 78,983,639 | [`Cs8hBj7I...`](https://gnoscan.io/transactions/details?txhash=Cs8hBj7I1%2BwCjNKuijr8higjxapPsBmHwI6tr6PVygQ%3D&chainId=onyx-1) | Live; `init` opened vaults GIMBAL-T, GIMBAL-W, GIMBAL-D |
 | Submit `r/gimbal_demo` | 1842243 | 4,768,332 | [`vh8ZC11+...`](https://gnoscan.io/transactions/details?txhash=vh8ZC11%2B7HfbNa2SKSzRxUT0N3Fpj76n3uDsnw1hiMI%3D&chainId=onyx-1) | Parked |
-| Enable `r/gimbal_demo` | 1842255 | 28,427,485 | [`VoB8LmgW...`](https://gnoscan.io/transactions/details?txhash=VoB8LmgWho2Fq8Imd3m237%2FCDkpFBYGCWwwXX%2BA4xZE%3D&chainId=onyx-1) | Live; registered strategy `demo-band` |
+| Enable `r/gimbal_demo` | 1842255 | 28,427,485 | [`VoB8LmgW...`](https://gnoscan.io/transactions/details?txhash=VoB8LmgWho2Fq8Imd3m237%2FCDkpFBYGCWwwXX%2BA4xZE%3D&chainId=onyx-1) | Live; strategy `dao-momentum-240` (registered in the next row) |
 | `gimbal.Deposit` (vault 0) | 1842282 | 305,935,019 | [`OEEJEUcI...`](https://gnoscan.io/transactions/details?txhash=OEEJEUcIPgD7YfKYVryYtJjbRh3yMwhzQCCFR4GBwtw%3D&chainId=onyx-1) | 0.05 `wugnot` in, 48,879 GIMBAL-T out, LP NFT #35 at [13440, 14040); 30,065 bytes of storage |
+| `gimbal_demo.RegisterDaoPolicy` | 1847924 | 10,070,398 | [`yEKIkxn/...`](https://gnoscan.io/transactions/details?txhash=yEKIkxn%2FCJEv9T5Jdzx1A0tY7cBUwJCfnjYEfl5DgWI%3D&chainId=onyx-1) | Strategy `dao-momentum-240` registered on `r/gimbal` from another realm |
+| `gimbal.Deposit` (vault 2) | 1847936 | 308,605,533 | [`MzutvJhD...`](https://gnoscan.io/transactions/details?txhash=MzutvJhD0ZYWi%2Fo5tD49ZQIpKUIY%2BRpDPceB5RAqgjI%3D&chainId=onyx-1) | 5 `wugnot` in from the deployer, LP NFT #37 minted at [13620, 13860) |
+| `gimbal.Rebalance` (vault 2) | 1849270 | 340,354,526 | [`a555nmen...`](https://gnoscan.io/transactions/details?txhash=a555nmenUmXj8fdzL654V8NaXm9cwpWXheGzdBGhuCQ%3D&chainId=onyx-1) | Range moved from ticks [13620, 13860) to [13500, 13800) on the same LP NFT #37 after the 5-minute average crossed the trigger; collected 5,423 ugnot of swap fees, kept 90% in the position |
+| `gimbal.Deposit` (vault 2, hosted app) | 1856513 | 301,421,526 | [`pAXL1NJ4...`](https://gnoscan.io/transactions/details?txhash=pAXL1NJ4x%2FnqgPVYeIFoCq%2BDnt50%2FG0H1CSaut0hzkc%3D&chainId=onyx-1) | 0.1 GNOT from the gimbal.timidan.xyz test account, added to NFT #37 (the deposit in the video) |
 
 ### Testnet receipts (`onyx-1`, under the name Keel)
 
@@ -67,7 +77,7 @@ Try it at **[gimbal.timidan.xyz](https://gimbal.timidan.xyz)** (testnet `onyx-1`
 | `position.Mint`, `Decrease`, `Reposition` | 1764166 | 117,056,278 | [`aimSZ4xT...`](https://gnoscan.io/transactions/details?txhash=aimSZ4xTLR8bQWU7NJXUL9hWZNp4YKcf3tQP0%2BunnGw%3D&chainId=onyx-1) | GnoSwap keeps the same NFT #26 across a reposition |
 | Deploy `p/keel/v2` | 1813239 | 69,786,239 | [`+1u9xSXG...`](https://gnoscan.io/transactions/details?txhash=%2B1u9xSXGNDg8Ara%2BIrkfwfvktIOMVKYEmCtj%2BNb8qR0%3D&chainId=onyx-1) | Deployed, not used by anything live |
 
-More in `docs/live-proofs.md` and `docs/probe-results.md`.
+The Keel-era deployment notes are in `docs/live-proofs.md` and the first GnoSwap probe is in `docs/probe-results.md`.
 
 ## Run it
 
@@ -85,7 +95,7 @@ scripts/fork-seed.sh
 cd web && npm install && npm run build && GIMBAL_RPC=http://127.0.0.1:26657 GIMBAL_CHAIN_ID=dev GIMBAL_GNOWEB=http://127.0.0.1:8888 PORT=3002 npm start
 ```
 
-Without those variables the server points at `onyx-1`, where Gimbal is not deployed yet under its new name.
+Without those variables the server points at `onyx-1`, where Gimbal is live.
 
 Library tests:
 

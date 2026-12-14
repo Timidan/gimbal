@@ -7,7 +7,7 @@ import type { Snapshot } from '../lib/api'
 import type { Session, Signer } from '../lib/session'
 import { testAccountAllowed } from '../lib/session'
 import { fmt, GNOT, GNS, shareToken, short, units, WUGNOT } from '../lib/tokens'
-import { Spinner, TokenIcon } from './ui'
+import { Explain, Spinner, TokenIcon, Usd } from './ui'
 
 /** Crossbar lockup: the price (orange) is the G's crossbar; the open G is the range that moves to meet it. */
 export function Logo() {
@@ -48,7 +48,7 @@ export function Header({ route, session, chainId, onSignOut }: { route: string; 
         {NAV.map(([href, label]) => <a key={href} href={href} aria-current={isAt(route, href) ? 'page' : undefined}>{label}</a>)}
       </nav>
       <div className="account">
-        {chainId && <span className="network" title="Gno.land network">{chainId === 'gnoland-1' ? 'Gno.land' : `${chainId} testnet`}</span>}
+        {chainId && <Explain className="network" tip={chainId === 'gnoland-1' ? 'Gno.land mainnet.' : `Gno.land's ${chainId} testnet. Tokens here have no value; dollar amounts use GnoSwap's mainnet prices.`}>{chainId === 'gnoland-1' ? 'Gno.land' : `${chainId} testnet`}</Explain>}
         {session && <AccountButton session={session} onSignOut={onSignOut} />}
       </div>
     </div>
@@ -70,7 +70,7 @@ function AccountButton({ session, onSignOut }: { session: Session; onSignOut: ()
   if (!signer) return <button className="button primary sm" onClick={session.openConnect}>Connect wallet</button>
   const held = snap.vaults.filter(v => (balances?.shares[v.id] ?? 0) > 0)
   return <Popover.Root open={menu} onOpenChange={setMenu}>
-    <Popover.Trigger className="account-button">
+    <Popover.Trigger className={`account-button ${signer.kind}`}>
       {signer.kind === 'test' ? <Flask size={16} /> : <Wallet size={16} />}
       <span>{short(signer.address)}</span>
       {signer.kind === 'test' && <small>Test account</small>}
@@ -81,13 +81,13 @@ function AccountButton({ session, onSignOut }: { session: Session; onSignOut: ()
           <div className="who">
             <strong>{signer.kind === 'test' ? 'Gimbal test account' : 'Adena wallet'}</strong>
             <button className="icon-button" aria-label="Copy address" onClick={() => navigator.clipboard.writeText(signer.address).then(() => toast.success('Address copied'))}>
-              <code>{short(signer.address, 10, 6)}</code><Copy size={14} />
+              <code>{short(signer.address, 10, 6)}</code><Copy size={16} />
             </button>
           </div>
           {balances ? <ul className="balances">
-            {balances.gnot != null && <li><TokenIcon token={GNOT} />GNOT<span>{fmt(units(balances.gnot))}</span></li>}
-            <li><TokenIcon token={WUGNOT} />WUGNOT<span>{fmt(units(balances.wugnot))}</span></li>
-            <li><TokenIcon token={GNS} />GNS<span>{fmt(units(balances.gns))}</span></li>
+            {balances.gnot != null && <li><TokenIcon token={GNOT} />GNOT<span>{fmt(units(balances.gnot))} <Usd n={units(balances.gnot)} token={GNOT} /></span></li>}
+            <li><TokenIcon token={WUGNOT} />WUGNOT<span>{fmt(units(balances.wugnot))} <Usd n={units(balances.wugnot)} token={WUGNOT} /></span></li>
+            <li><TokenIcon token={GNS} />GNS<span>{fmt(units(balances.gns))} <Usd n={units(balances.gns)} token={GNS} /></span></li>
             {held.map(v => <li key={v.id}><TokenIcon token={shareToken(v)} />{v.symbol}<span>{fmt(units(balances.shares[v.id]))}</span></li>)}
           </ul> : <p className="muted">{balanceError ? 'Balances unavailable' : <><Spinner size={14} /> Loading balances</>}</p>}
           <div className="menu-actions">

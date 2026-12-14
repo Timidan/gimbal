@@ -27,7 +27,7 @@ type Props = {
 
 const C = {
   text: '#9a9aa1', grid: 'rgba(51, 51, 54, .45)', cross: '#66666d', label: '#2c2c2f', ink: '#f4f4f5',
-  band: 'rgba(255, 222, 170, .05)', edge: 'rgba(255, 181, 71, .85)', dashed: 'rgba(244, 244, 245, .32)',
+  band: 'rgba(255, 222, 170, .05)', edge: 'rgba(255, 181, 71, .85)', dashed: '#808087',
   depthIn: 'rgba(255, 181, 71, .55)', depthOut: 'rgba(154, 154, 161, .2)',
 }
 const DEPTH_W = 110, BUCKET = 60, REACH = 1500
@@ -36,7 +36,7 @@ const local = (t: Time) => new Date((t as number) * 1000)
 const tickLabel = (t: Time, type: TickMarkType) => type === TickMarkType.Year ? String(local(t).getFullYear())
   : type === TickMarkType.Month ? local(t).toLocaleDateString('en-US', { month: 'short' })
   : type === TickMarkType.DayOfMonth ? String(local(t).getDate())
-  : local(t).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
+  : local(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
 type Range = { time: number; lo: number; hi: number }
 type Bar = { lo: number; hi: number; l: number }
 
@@ -140,7 +140,7 @@ export function RangeChart({ points, steps, dashed, depth, invert = false, span 
       },
       grid: { vertLines: { visible: false }, horzLines: { color: C.grid } },
       rightPriceScale: { borderVisible: false, scaleMargins: { top: 0.1, bottom: 0.08 } },
-      timeScale: { borderVisible: false, timeVisible: true, tickMarkFormatter: tickLabel, rightOffsetPixels: hasDepth ? DEPTH_W + 12 : 8, fixLeftEdge: true },
+      timeScale: { borderVisible: false, timeVisible: true, tickMarkFormatter: tickLabel, rightOffsetPixels: hasDepth ? DEPTH_W + 12 : 8, fixLeftEdge: true, fixRightEdge: !hasDepth, tickMarkMaxCharacterLength: 5 },
       crosshair: { mode: 0, vertLine: { color: C.cross, labelBackgroundColor: C.label }, horzLine: { color: C.cross, labelBackgroundColor: C.label } },
     })
     const band = new Band()

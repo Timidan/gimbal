@@ -1,30 +1,52 @@
 /// <reference types="vite/client" />
 import { Dialog } from '@base-ui/react/dialog'
-import { Icon } from './Artwork'
+import { ArrowSquareOut, X } from '@phosphor-icons/react'
 import { explorerUrl, num, short, type TxOk } from '../lib/api'
+import readme from '../../../README.md?raw'
 import proofs from '../../../docs/live-proofs.md?raw'
 
 export type Page = 'Transactions' | 'How it works'
 
-const receipts = proofs.split('\n')
+type Receipt = { func: string; height: number; gasUsed: number; txHash: string; explorerUrl: string }
+
+/** Gimbal's onyx-1 receipts: the README table under "### Testnet receipts (`onyx-1`)". */
+const current: Receipt[] = (readme.split('### Testnet receipts (`onyx-1`)\n')[1]?.split('\n### ')[0] ?? '').split('\n')
+  .map(row => row.split('|').map(cell => cell.trim()))
+  .filter(([, , block, , link]) => /^\d+$/.test(block ?? '') && /txhash=/.test(link ?? ''))
+  .map(([, action, block, gas, link]) => {
+    const txHash = decodeURIComponent(link.match(/txhash=([^&)]+)/)![1])
+    return { func: action.replaceAll('`', ''), height: Number(block), gasUsed: Number(gas.replaceAll(',', '')), txHash, explorerUrl: explorerUrl(txHash, 'onyx-1') }
+  })
+  .sort((a, b) => b.height - a.height)
+
+/** Earlier receipts, from before the rename, kept as an archive. */
+const archive: Receipt[] = proofs.split('\n')
   .map(row => row.split('|').map(cell => cell.replaceAll('`', '').trim()))
   .filter(([, , block, , hash]) => /^\d+$/.test(block) && hash)
   .map(([, func, block, gas, txHash]) => ({ func, height: Number(block), gasUsed: Number(gas.replaceAll(',', '')), txHash, explorerUrl: explorerUrl(txHash, 'onyx-1') }))
   .sort((a, b) => b.height - a.height)
 
+function Rows({ list }: { list: Receipt[] }) {
+  return <ul className="receipts">
+    {list.map(({ func, height, gasUsed, txHash, explorerUrl: href }) => (
+      <li key={txHash}>
+        <a href={href} target="_blank" rel="noreferrer">
+          <span>{func}<small>{height ? 'Block ' + num(height) : 'Submitted'}{gasUsed ? ' · ' + num(gasUsed) + ' gas' : ''}</small></span>
+          <span>{short(txHash, 6, 4)} <ArrowSquareOut size={14} /></span>
+        </a>
+      </li>
+    ))}
+  </ul>
+}
+
 function Receipts({ recent }: { recent: TxOk[] }) {
   return <>
-    <p>Transactions from this session and recorded onyx-1 receipts, made under the earlier name Keel. Each link opens Gnoscan.</p>
-    <ul className="receipts">
-      {[...recent, ...receipts].map(({ func, height, gasUsed, txHash, explorerUrl: href }) => (
-        <li key={txHash}>
-          <a href={href} target="_blank" rel="noreferrer">
-            <span>{func}<small>{height ? 'Block ' + num(height) : 'Submitted'}{gasUsed ? ' · ' + num(gasUsed) + ' gas' : ''}</small></span>
-            <span>{short(txHash, 6, 4)} <Icon name="external" /></span>
-          </a>
-        </li>
-      ))}
-    </ul>
+    <p>Transactions from this session, then Gimbal's recorded onyx-1 receipts. Each link opens Gnoscan.</p>
+    <Rows list={[...recent, ...current]} />
+    <details className="source">
+      <summary>Earlier receipts, under the name Keel</summary>
+      <Rows list={archive} />
+    </details>
   </>
 }
 
@@ -46,7 +68,7 @@ export function Reference({ page, recent, close }: { page: Page | null; recent: 
       <Dialog.Popup className="reference">
         <div className="line">
           <Dialog.Title>{page}</Dialog.Title>
-          <Dialog.Close aria-label="Close"><Icon name="close" size={20} /></Dialog.Close>
+          <Dialog.Close aria-label="Close"><X size={20} /></Dialog.Close>
         </div>
         {page === 'Transactions' ? <Receipts recent={recent} /> : <Guide />}
       </Dialog.Popup>

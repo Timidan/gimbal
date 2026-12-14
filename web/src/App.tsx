@@ -4,6 +4,7 @@ import { ArrowsClockwise, ArrowSquareOut } from '@phosphor-icons/react'
 import { getBalances, getJSON, type AccountBalances, type Snapshot, type TxOk, type TxResult } from './lib/api'
 import * as wallet from './lib/adena'
 import { testAccountAllowed, type Session, type Signer } from './lib/session'
+import { setUsd } from './lib/tokens'
 import { Tooltip } from '@base-ui/react/tooltip'
 import { MotionConfig } from 'motion/react'
 import { ConnectDialog, Header, TabBar } from './components/Shell'
@@ -52,7 +53,7 @@ export default function App() {
       try {
         const next = await getJSON<Snapshot>('/api/vaults')
         if (![next.vaults, next.pools, next.policies].every(Array.isArray)) throw new Error('Incomplete vault data.')
-        if (live) { wallet.setChain(next.chainId, next.rpc); setSnap(next); setFault('') }
+        if (live) { wallet.setChain(next.chainId, next.rpc); setUsd(next.usd, next.chainId); setSnap(next); setFault('') }
       } catch (e) {
         if (live) setFault(e instanceof Error ? e.message || e.name : String(e))
       } finally {
@@ -93,17 +94,26 @@ export default function App() {
     }
   }
 
-  async function send(tx: () => Promise<TxResult>): Promise<TxResult | null> {
-    if (sending || fault) return null
+  async function send(tx: () => Promise<TxResult>, opts: { quiet?: boolean } = {}): Promise<TxResult | null> {
+    if (sending) return null
+    if (fault) {
+      toast.error('Not sent', { description: 'The app lost touch with the chain. It retries on its own; try again in a moment.' })
+      return null
+    }
     setSending(true)
+    const failed = (r: TxResult) => !r.ok && !opts.quiet
+      && toast.error(`${r.func ?? 'Transaction'} didn't go through`, { description: r.reason || r.error })
     try {
       const result = await tx()
       const done = [...(result.prep || []), ...(result.ok ? [result] : [])]
       if (done.length) setRecent(list => [...done.reverse(), ...list])
       if (result.ok) toast.success(`${result.func} confirmed`, { action: { label: 'Activity', onClick: () => setPage('Transactions') } })
+      else failed(result)
       return result
     } catch (e) {
-      return { ok: false, error: 'error', reason: e instanceof Error ? e.message : String(e) }
+      const result: TxResult = { ok: false, error: 'error', reason: e instanceof Error ? e.message : String(e) }
+      failed(result)
+      return result
     } finally {
       setSending(false)
       refresh()
@@ -116,7 +126,7 @@ export default function App() {
   } : null
   const vaultMatch = path.match(/^vault\/(\d+)/)
   const vault = vaultMatch && snap?.vaults.find(v => v.id === Number(vaultMatch[1]))
-  const pageName = vault ? vault.name : TITLES[path]
+  const pageName = vault ? vault.name : TITLES[path.split("/")[0]]
   useEffect(() => { document.title = pageName ? `${pageName} · Gimbal` : HOME_TITLE }, [pageName])
 
   return <MotionConfig reducedMotion="user"><Tooltip.Provider delay={150}>
@@ -135,7 +145,7 @@ export default function App() {
           : path === 'vaults' ? <VaultList session={session} />
           : path === 'create' ? <CreateVault session={session} />
           : path === 'portfolio' ? <Portfolio session={session} recent={recent} />
-          : path === 'strategies' ? <PolicyStudio snap={session.snap} />
+          : path.startsWith('strategies') ? <PolicyStudio key={path} snap={session.snap} initialPolicy={path.split('/')[1]} />
           : path === 'keeper' ? <Keeper session={session} />
           : <Landing session={session} />}
     </main>
@@ -153,6 +163,6 @@ export default function App() {
       keeper={snap?.keeper} onAdena={connectAdena}
       onTest={s => { setSigner(s); localStorage.setItem('gimbal-signer', 'test'); setConnectOpen(false) }} />
     <Reference recent={recent} page={page} close={() => setPage(null)} />
-    <Toaster position="bottom-right" theme="dark" />
+    <Toaster position="bottom-right" theme="dark" mobileOffset={{ bottom: 'calc(76px + env(safe-area-inset-bottom))' }} />
   </Tooltip.Provider></MotionConfig>
 }

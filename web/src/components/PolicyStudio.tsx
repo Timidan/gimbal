@@ -105,7 +105,7 @@ export function PolicyStudio({ snap, initialPolicy }: { snap: Snapshot; initialP
   const dev = Math.abs(spot - twap)
   const { width, max, mult, trigger, skew, deviation } = p
   const valid = Object.values(p).every(n => Number.isInteger(n) && n > 0 && n <= 100000)
-    && trigger <= 100 && skew >= 5000 && skew < 10000 && (!adaptive || max >= width)
+    && trigger <= 100 && skew >= 5000 && skew < 10000 && deviation <= 200 && (!adaptive || max >= width)
   const validName = /^[a-zA-Z0-9_-]{1,48}$/.test(name) && !snap.policies.some(policy => policy.name === name)
 
   function field(key: keyof typeof p, label: string, min = 1, limit = 100000) {
@@ -122,7 +122,17 @@ export function PolicyStudio({ snap, initialPolicy }: { snap: Snapshot; initialP
         : band(s, t, step, lo, hi, widthAt(Math.abs(s - t)), trigger, skew)
     }
     const [lo, hi] = compute(snap.pool.spot, snap.pool.twap, 0, 0)
-    const [lower, upper, move] = compute(spot, twap, lo, hi)
+    // The same checks, in the same order, as Rebalance in p/gimbal/engine.gno. A refused move keeps the current range.
+    const decide = (): [number, number, string, 'move' | 'hold' | 'wait'] => {
+      if (dev > deviation) return [lo, hi, 'Waits: price too far from its 5-min average', 'wait']
+      if (!compute(twap, twap, lo, hi)[2]) return [lo, hi, 'Holds: the 5-min average is inside the trigger lines', 'hold']
+      const [l, h, change] = compute(spot, twap, lo, hi)
+      if (!change) return [lo, hi, 'Holds: the price is inside the trigger lines', 'hold']
+      if (twap < l || twap >= h) return [lo, hi, 'Refused: the new range would leave out the 5-min average', 'wait']
+      if (compute(twap, twap, l, h)[2]) return [lo, hi, 'Refused: the new range would trigger again at once', 'wait']
+      return [l, h, 'Moves the range', 'move']
+    }
+    const [lower, upper, verdict, kind] = decide()
     const split = wugnotShare(spot, lower, upper) * 100
     return <>
       <PriceRange title="Simulated range" a="WUGNOT" b="GNS" {...{ lower, upper, spot }} />
@@ -133,11 +143,9 @@ export function PolicyStudio({ snap, initialPolicy }: { snap: Snapshot; initialP
         <div><dt>Concentration</dt><dd>{capitalEfficiency(lower, upper).toFixed(1)}× full range</dd></div>
         <div><dt>Value split</dt><dd>{split.toFixed(1)}% WUGNOT · {(100 - split).toFixed(1)}% GNS</dd></div>
         <div><dt>TWAP · {num(twap)}</dt><dd>{num(dev)} / {num(deviation)} ticks</dd></div>
-        <div><dt>Result</dt><dd className={dev > deviation ? 'outside' : move ? 'status' : ''}>
-          {dev > deviation ? 'Waits: price too far from its 5-min average' : move ? 'Moves the range' : 'Holds: inside the trigger lines'}
-        </dd></div>
+        <div><dt>Result</dt><dd className={kind === 'wait' ? 'outside' : kind === 'move' ? 'status' : ''}>{verdict}</dd></div>
       </dl>
-      <small>Starts from the range the strategy would pick now and assumes the cooldown has passed. A lasting move also moves the 5-min average.</small>
+      <small>Starts from the range the strategy would pick now and assumes the cooldown has passed. A sudden spike leaves the 5-min average where it is; a lasting move takes it along. The range only moves when both cross the trigger.</small>
     </>
   }
 
@@ -162,14 +170,14 @@ export function PolicyStudio({ snap, initialPolicy }: { snap: Snapshot; initialP
         </select>
       </label>
       <div className="fields">
-        {field('width', adaptive ? 'MinWidth' : 'HalfWidth')}
-        {adaptive && field('max', 'MaxWidth', width)}
-        {adaptive && field('mult', 'VolMultiplier')}
-        {field('trigger', 'TriggerPct', 1, 100)}
-        {field('skew', 'SkewBps', 5000, 9999)}
-        {field('deviation', 'MaxDeviation')}
+        {field('width', adaptive ? 'Smallest half-width, ticks' : 'Half-width, ticks')}
+        {adaptive && field('max', 'Largest half-width, ticks', width)}
+        {adaptive && field('mult', 'Volatility multiplier')}
+        {field('trigger', 'Moves at, % of the way to an edge', 1, 100)}
+        {field('skew', 'Share on the moving side, basis points', 5000, 9999)}
+        {field('deviation', 'Price guard, ticks from the 5-min average', 1, 200)}
       </div>
-      {!valid && <p className="error">Use positive integers up to 100,000. TriggerPct is 1–100, SkewBps is 5,000–9,999 and MaxWidth must cover MinWidth.</p>}
+      {!valid && <p className="error">Use whole numbers up to 100,000. Moves at is 1–100%, the moving-side share is 5,000–9,999 basis points, the price guard is at most 200 ticks (the vault contract's cap), and the largest half-width must cover the smallest.</p>}
       <label className="field">
         <span className="line">Simulated spot <strong className="mono">{num(spot)} ticks</strong></span>
         <input aria-label="Simulated spot" type="range" min="-3600" max="3600" step="1" value={offset}

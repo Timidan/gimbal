@@ -1,5 +1,7 @@
 # GnoSwap probe on `onyx-1`: wrap, swap, mint and reposition
 
+Run on 10 Dec 2026 under Gimbal's earlier name, Keel (`probe/keelprobe`). It checked what the GnoSwap calls accept before the vault was written.
+
 **Date:** 2026-12-10
 **Chain:** `onyx-1`
 **RPC:** `https://gno.rpc.testnet.cumulo.me:443`

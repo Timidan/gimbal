@@ -8,7 +8,7 @@ import { fmt, GNOT, GNS, holdings, pairOf, pct, strategyName, rangeWidth } from 
 import { DepositCard } from './DepositCard'
 import { Explainer } from './Explainer'
 import { statusOf } from './VaultPage'
-import { Amt, Pair, Segmented, TokenIcon } from './ui'
+import { Amt, Pair, Segmented, Term, TokenIcon, Usd } from './ui'
 
 function useNow() {
   const [now, setNow] = useState(() => Date.now())
@@ -72,14 +72,14 @@ function VaultNow({ v }: { v: Vault }) {
   return <>
     <div className="vault-now-head">
       <strong>±{pct(rangeWidth({ lower: lo, upper: hi }))}</strong>
-      <span>{live ? 'around the price' : 'once the first deposit lands'}</span>
+      <span>{live ? 'range' : 'once the first deposit lands'}</span>
       <span className={`state ${status.tone}`}>{status.word}</span>
     </div>
     <RangeBar v={v} />
     <dl className="rows">
       <div><dt>Price range</dt><dd>{fmt(price(lo), 4)} – {fmt(price(hi), 4)} <TokenIcon token={GNS} size={14} /></dd></div>
-      <div><dt>Moves at</dt><dd>{policyParams(v.policy)[1]}% of the way to an edge</dd></div>
-      <div><dt>Holds</dt><dd>{h.value ? <Amt n={h.value} token={GNS} /> : 'Nothing yet'}</dd></div>
+      <div><dt><Term tip="The trigger: how far the price must travel from the middle of the range toward an edge before the range moves.">Moves at</Term></dt><dd>{policyParams(v.policy)[1]}% of the way to an edge</dd></div>
+      <div><dt>Holds</dt><dd>{h.value ? <><Amt n={h.value} token={GNS} /> <Usd parts={[[h.a0, GNOT], [h.a1, GNS]]} /></> : 'Nothing yet'}</dd></div>
       <div><dt>Moves so far</dt><dd>{v.rebalances}</dd></div>
     </dl>
     <a className="link" href={`#/vault/${v.id}`}>Open the {strategyName(v.policy).toLowerCase()} vault <ArrowRight size={13} /></a>
@@ -105,7 +105,7 @@ function checks(v: Vault, now: number): Step[] {
       ? { title: average, detail: "The pool's 5-minute average isn't ready yet.", state: 'wait' }
       : { title: average, detail: `${dev} ticks apart; the limit is ${v.maxDeviation}`, state: dev <= v.maxDeviation ? 'met' : 'wait' },
     { title: 'The cooldown has passed', detail: left > 0 ? `${left}s left of ${v.cooldown}s` : `${v.cooldown}s between moves`, state: left > 0 ? 'wait' : 'met' },
-    { title: 'Anyone calls Rebalance', detail: 'The caller gets 3% of the fees it collects.', state: v.canRebalance ? 'met' : 'rule' },
+    { title: 'Any wallet can send Rebalance', detail: v.canRebalance ? 'Ready now. The sender gets 3% of the fees it collects.' : 'Once the checks above pass. The sender gets 3% of the fees it collects.', state: 'rule' },
     { title: 'The swap is checked against the average', detail: 'Its minimum output comes from the 5-minute average, so a pushed price fails the swap.', state: 'rule' },
   ]
 }
@@ -114,7 +114,7 @@ const MARK = { met: CheckCircle, wait: Circle, rule: CircleDashed }
 const WORD = { met: 'Met', wait: 'Not yet', rule: '' }
 
 function Checks({ v, now }: { v: Vault; now: number }) {
-  return <ol className="steps">
+  return <ol className="rebalance-steps">
     {checks(v, now).map(s => {
       const Mark = MARK[s.state]
       return <li key={s.title} className={s.state}>
@@ -133,13 +133,17 @@ const OFFICIAL = 3
 export function Landing({ session }: { session: Session }) {
   const { snap } = session
   const official = snap.vaults.filter(v => v.id < OFFICIAL)
-  const vault = official.find(v => v.posId > 0) ?? official[0] ?? snap.vaults[0]
-  const [pick, setPick] = useState(String(vault.id))
-  const picked = official.find(v => String(v.id) === pick) ?? vault
+  const first = official.find(v => v.posId > 0) ?? official[0] ?? snap.vaults[0]
+  const [pick, setPick] = useState(String(first?.id ?? 0))
+  if (!first) return <p className="empty">No vaults on this realm yet.</p>
+  // One selection drives the deposit, the chart, the checks and every link below.
+  const vault = official.find(v => String(v.id) === pick) ?? first
   const { t0, t1 } = pairOf(vault)
   const status = statusOf(vault)
   const now = useNow()
   const age = useAge(snap.blockHeight, now)
+  // The latest range move this server sent, with its receipt: the live proof that a vault moves.
+  const lastMove = official.flatMap(v => (v.receipts ?? []).map(r => ({ v, r }))).sort((a, b) => b.r.height - a.r.height)[0]
   const trigger = policyParams(vault.policy)[1]
   const guard = Math.pow(1.0001, vault.maxDeviation) - 1
 
@@ -151,22 +155,29 @@ export function Landing({ session }: { session: Session }) {
         <div className="hero-links">
           {/* A button, not href="#how": the app routes on the hash. */}
           <button type="button" className="text-button" onClick={() => document.getElementById('how')?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })}>How it works <CaretDown size={13} /></button>
-          <a className="link" href={snap.gnowebUrl} target="_blank" rel="noreferrer">Read the contract <ArrowSquareOut size={13} /></a>
+          <a className="link" href={`${snap.gnowebUrl}$source`} target="_blank" rel="noreferrer">Read the contract <ArrowSquareOut size={13} /></a>
+          <a className="link" href="#/vaults">Compare vaults</a>
         </div>
         <div className="hero-live">
-          <span>1 GNOT = <Amt n={price(snap.pool.spot)} token={GNS} digits={5} /></span>
+          <span>1 GNOT = <Amt n={price(snap.pool.spot)} token={GNS} digits={5} /> <Usd n={1} token={GNOT} /></span>
           <span>Block <NumberFlow value={snap.blockHeight} format={{ useGrouping: true }} /></span>
           <span>{age < 2 ? 'Updated just now' : `Updated ${age}s ago`}</span>
         </div>
+        {lastMove && <a className="link last-move" href={lastMove.r.explorerUrl} target="_blank" rel="noreferrer"
+          aria-label={`Last range move: ${strategyName(lastMove.v.policy)} vault, LP NFT #${lastMove.v.posId}, block ${lastMove.r.height}, on Gnoscan`}>
+          {strategyName(lastMove.v.policy).replace(/ range$/, '')} vault moved · Block {lastMove.r.height.toLocaleString('en-US')} <ArrowSquareOut size={13} />
+        </a>}
         <Explainer pool={vault.poolKey} policy={vault.policy} />
       </div>
       <div className="hero-deposit">
+        {official.length > 1 && <Segmented label="Vault" value={pick} onChange={setPick}
+          options={official.map(v => [String(v.id), strategyName(v.policy).replace(/ range$/, '')] as const)} />}
         <a className="deposit-vault" href={`#/vault/${vault.id}`}>
           <Pair t0={t0} t1={t1} size={28} />
-          <span><strong>{strategyName(vault.policy)} vault</strong><small>±{pct(rangeWidth(vault))} around the price</small></span>
+          <span><strong>{strategyName(vault.policy)} vault</strong><small>±{pct(rangeWidth(vault))} range</small></span>
           <span className={`state ${status.tone}`}>{status.word}</span>
         </a>
-        <DepositCard session={session} vault={vault} />
+        <DepositCard key={vault.id} session={session} vault={vault} />
       </div>
     </section>
 
@@ -189,15 +200,13 @@ export function Landing({ session }: { session: Session }) {
     {official.length > 0 && <section className="panels" aria-label="Live from the chain">
       <div className="card vault-now">
         <div className="card-head">
-          <h2>Vaults</h2>
-          <Segmented label="Vault" size="sm" value={pick} onChange={setPick}
-            options={official.map(v => [String(v.id), strategyName(v.policy).replace(/ range$/, '')] as const)} />
+          <h2>{strategyName(vault.policy)} vault now</h2>
         </div>
-        <VaultNow v={picked} />
+        <VaultNow v={vault} />
       </div>
       <div className="card">
-        <h2>Before the {strategyName(picked.policy).toLowerCase()} vault moves</h2>
-        <Checks v={picked} now={now} />
+        <h2>Before the {strategyName(vault.policy).toLowerCase()} vault moves</h2>
+        <Checks v={vault} now={now} />
       </div>
     </section>}
 
@@ -222,12 +231,5 @@ export function Landing({ session }: { session: Session }) {
       </div>
     </section>
 
-    <section className="closing card">
-      <h2>Put GNOT in a range that follows the price.</h2>
-      <div>
-        <a className="button primary" href={`#/vault/${vault.id}`}>Open the vault</a>
-        <a className="button secondary" href="#/vaults">Compare vaults</a>
-      </div>
-    </section>
   </div>
 }

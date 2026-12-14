@@ -56,7 +56,7 @@ export function CreateVault({ session }: { session: Session }) {
     <div className="workspace">
       <section className="panel sheet">
         <h2>Pool and strategy</h2>
-        <PoolPicker pools={pools} pool={pool} select={setKey} />
+        <PoolPicker pools={pools} pool={pool} select={setKey} test={signer?.kind === 'test'} />
         <label className="field">Strategy
           <select value={policyName} onChange={e => setPolicy(e.target.value)}>
             {policies.map(p => <option key={p.name} value={p.name}>{strategyName(p.name)}</option>)}
