@@ -1,0 +1,55 @@
+/// <reference types="vite/client" />
+import { Dialog } from '@base-ui/react/dialog'
+import { Icon } from './Artwork'
+import { explorerUrl, num, short, type TxOk } from '../lib/api'
+import proofs from '../../../docs/live-proofs.md?raw'
+
+export type Page = 'Transactions' | 'How it works'
+
+const receipts = proofs.split('\n')
+  .map(row => row.split('|').map(cell => cell.replaceAll('`', '').trim()))
+  .filter(([, , block, , hash]) => /^\d+$/.test(block) && hash)
+  .map(([, func, block, gas, txHash]) => ({ func, height: Number(block), gasUsed: Number(gas.replaceAll(',', '')), txHash, explorerUrl: explorerUrl(txHash, 'onyx-1') }))
+  .sort((a, b) => b.height - a.height)
+
+function Receipts({ recent }: { recent: TxOk[] }) {
+  return <>
+    <p>Transactions from this session and recorded onyx-1 receipts, made under the earlier name Keel. Each link opens Gnoscan.</p>
+    <ul className="receipts">
+      {[...recent, ...receipts].map(({ func, height, gasUsed, txHash, explorerUrl: href }) => (
+        <li key={txHash}>
+          <a href={href} target="_blank" rel="noreferrer">
+            <span>{func}<small>{height ? 'Block ' + num(height) : 'Submitted'}{gasUsed ? ' · ' + num(gasUsed) + ' gas' : ''}</small></span>
+            <span>{short(txHash, 6, 4)} <Icon name="external" /></span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </>
+}
+
+function Guide() {
+  return <div className="guide">
+    <h3>Pick a vault</h3>
+    <p>Every vault holds GNOT and GNS in one GnoSwap position. They differ in how wide the range is. Only a range that contains the price earns trading fees.</p>
+    <h3>Deposit or withdraw</h3>
+    <p>Gimbal swaps part of your deposit so it fits the range and gives you vault shares. Withdraw redeems shares for both tokens at any time. On testnet, the test account deposits up to 0.1 GNOT for you.</p>
+    <h3>Rebalance and compound</h3>
+    <p>When the price crosses a trigger line, anyone can call Rebalance to move the range back onto the price. Compound puts earned fees back in. The caller earns 3% of the fees harvested.</p>
+  </div>
+}
+
+export function Reference({ page, recent, close }: { page: Page | null; recent: TxOk[]; close: () => void }) {
+  return <Dialog.Root open={!!page} onOpenChange={open => { if (!open) close() }}>
+    <Dialog.Portal>
+      <Dialog.Backdrop className="backdrop" />
+      <Dialog.Popup className="reference">
+        <div className="line">
+          <Dialog.Title>{page}</Dialog.Title>
+          <Dialog.Close aria-label="Close"><Icon name="close" size={20} /></Dialog.Close>
+        </div>
+        {page === 'Transactions' ? <Receipts recent={recent} /> : <Guide />}
+      </Dialog.Popup>
+    </Dialog.Portal>
+  </Dialog.Root>
+}

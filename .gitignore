@@ -1,0 +1,11 @@
+.env.local
+.env
+*.key
+node_modules/
+dist/
+.next/
+build/
+.claude/
+backup/
+.fork/
+.data/

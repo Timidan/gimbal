@@ -1,0 +1,19 @@
+services:
+  web:
+    build: .
+    image: gimbal-web
+    container_name: gimbal-web
+    restart: unless-stopped
+    # GIMBAL_KEEPER and GIMBAL_KEEPER_PASS for the test account; created on the server, never in the repo.
+    env_file: .env
+    volumes:
+      # Price history and range start times, so a restart keeps the chart.
+      - ./data:/app/web/.data
+      # gnokey keystore for the test account (empty until a key is imported).
+      - ./keystore:/root/.config/gno
+    networks: [public_proxy]
+    cpus: 1
+    mem_limit: 384m
+networks:
+  public_proxy:
+    external: true
