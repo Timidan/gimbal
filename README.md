@@ -6,7 +6,7 @@ GnoSwap liquidity that stays on the price: deposit GNOT into a vault that keeps 
 
 *The home page on testnet `onyx-1` (gimbal.timidan.xyz), with the test account signing.*
 
-Try it at **[gimbal.timidan.xyz](https://gimbal.timidan.xyz)** (testnet `onyx-1`; the Test account deposits without a wallet). Gimbal is live on testnet: [vault realm `r/gimbal`](https://onyx.testnets.gno.land/r/g10u9tx2dlqmyct604nej6t36z6ncuwhp4hhe3ct/gimbal), [library `p/gimbal`](https://onyx.testnets.gno.land/p/g10u9tx2dlqmyct604nej6t36z6ncuwhp4hhe3ct/gimbal), [strategy realm `r/gimbal_demo`](https://onyx.testnets.gno.land/r/g10u9tx2dlqmyct604nej6t36z6ncuwhp4hhe3ct/gimbal_demo). It was called Keel until 13 Dec 2026; that build's receipts are kept below. Video: [youtu.be/K_Tr3gXsDCg](https://youtu.be/K_Tr3gXsDCg). The mainnet link goes here once it exists.
+Try it at **[gimbal.timidan.xyz](https://gimbal.timidan.xyz)** (testnet `onyx-1`; the Test account deposits without a wallet). Gimbal is live on testnet: [vault realm `r/gimbal`](https://onyx.testnets.gno.land/r/g10u9tx2dlqmyct604nej6t36z6ncuwhp4hhe3ct/gimbal), [library `p/gimbal`](https://onyx.testnets.gno.land/p/g10u9tx2dlqmyct604nej6t36z6ncuwhp4hhe3ct/gimbal), [strategy realm `r/gimbal_demo`](https://onyx.testnets.gno.land/r/g10u9tx2dlqmyct604nej6t36z6ncuwhp4hhe3ct/gimbal_demo). It was called Keel until 13 Dec 2026; that build's receipts are kept below. Video: [youtu.be/GEoZaIDvmKs](https://youtu.be/GEoZaIDvmKs). The mainnet link goes here once it exists.
 
 ## How it works
 
