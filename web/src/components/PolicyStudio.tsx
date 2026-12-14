@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { getJSON, num, type Snapshot } from '../lib/api'
 import { band, capitalEfficiency, computeAdaptiveRange, policyParams, priceRange, wugnotShare } from '../lib/clmm'
-import { PriceRange, primaryPool, Switch, templates } from './Market'
+import { PriceRange, primaryPool, Switch, templateName, templates } from './Market'
 import { Code } from './Code'
 
 type Source = { chainId: string; files: { label: string; source: string | null; error?: string }[] }
@@ -165,7 +165,7 @@ export function PolicyStudio({ snap, initialPolicy }: { snap: Snapshot; initialP
           setParams(defaults(e.target.value))
           setName('my-' + e.target.value)
         }}>
-          {templates.map(t => <option key={t} value={t}>{t}{snap.policies.some(policy => policy.name === t) ? '' : ' · template only'}</option>)}
+          {templates.map(t => <option key={t} value={t}>{t}{snap.policies.some(policy => templateName(policy.name) === t) ? '' : ' · template only'}</option>)}
           <option value="custom">Custom</option>
         </select>
       </label>
