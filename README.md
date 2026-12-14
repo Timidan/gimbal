@@ -6,7 +6,7 @@ GnoSwap liquidity that stays on the price: deposit GNOT into a vault that keeps 
 
 *The home page on testnet `onyx-1` (gimbal.timidan.xyz), with the test account signing.*
 
-Try it at **[gimbal.timidan.xyz](https://gimbal.timidan.xyz)** (testnet `onyx-1`; the Test account deposits without a wallet). Gimbal is live on testnet: [vault realm `r/gimbal`](https://onyx.testnets.gno.land/r/g10u9tx2dlqmyct604nej6t36z6ncuwhp4hhe3ct/gimbal), [library `p/gimbal`](https://onyx.testnets.gno.land/p/g10u9tx2dlqmyct604nej6t36z6ncuwhp4hhe3ct/gimbal), [strategy realm `r/gimbal_demo`](https://onyx.testnets.gno.land/r/g10u9tx2dlqmyct604nej6t36z6ncuwhp4hhe3ct/gimbal_demo). It was called Keel until 13 Dec 2026; that build's receipts are kept below. Video: [youtu.be/GEoZaIDvmKs](https://youtu.be/GEoZaIDvmKs). The mainnet link goes here once it exists.
+Try it at **[gimbal.timidan.xyz](https://gimbal.timidan.xyz)** (testnet `onyx-1`; the Test account deposits without a wallet). Gimbal is live on testnet: [vault realm `r/gimbal`](https://onyx.testnets.gno.land/r/g10u9tx2dlqmyct604nej6t36z6ncuwhp4hhe3ct/gimbal), [library `p/gimbal`](https://onyx.testnets.gno.land/p/g10u9tx2dlqmyct604nej6t36z6ncuwhp4hhe3ct/gimbal), [strategy realm `r/gimbal_demo`](https://onyx.testnets.gno.land/r/g10u9tx2dlqmyct604nej6t36z6ncuwhp4hhe3ct/gimbal_demo) (`r/gimbal_momentum` from mainnet on). It was called Keel until 13 Dec 2026; that build's receipts are kept below. Video: [youtu.be/GEoZaIDvmKs](https://youtu.be/GEoZaIDvmKs). The mainnet link goes here once it exists.
 
 ## How it works
 
@@ -17,7 +17,7 @@ Try it at **[gimbal.timidan.xyz](https://gimbal.timidan.xyz)** (testnet `onyx-1`
 
 **Fees.** No deposit or withdrawal fee. 10% of the swap fees a vault harvests: 7% to the treasury and 3% to whoever made the call that harvested them (`Deposit`, `Withdraw`, `Compound` or `Rebalance`). On a deposit or withdrawal that is the depositor.
 
-**Strategies.** A strategy is a Go type that implements `gimbal.RangePolicy` (three methods). Anyone can register one from their own realm with `RegisterPolicy` (its name and description are stored then and escaped on the realm page), and a vault's manager can switch to it with `SetVaultPolicy`: the first call announces the switch, the same call 24 hours later applies it. `r/gimbal_demo` registers `dao-momentum-240` from a separate realm.
+**Strategies.** A strategy is a Go type that implements `gimbal.RangePolicy` (three methods). Anyone can register one from their own realm with `RegisterPolicy` (its name and description are stored then and escaped on the realm page), and a vault's manager can switch to it with `SetVaultPolicy`: the first call announces the switch, the same call 24 hours later applies it. `r/gimbal_momentum` registers `dao-momentum-240` from a separate realm; on `onyx-1` it runs under its earlier name, `r/gimbal_demo`.
 
 | Strategy | Vault | Half width, before snapping to 60-tick spacing | Moves when the average is this far to an edge |
 |---|---|---:|---:|
@@ -25,7 +25,7 @@ Try it at **[gimbal.timidan.xyz](https://gimbal.timidan.xyz)** (testnet `onyx-1`
 | `tight-fee` | Tight, `GIMBAL-T` | ±300 ticks | 60% |
 | `wide-passive` | Wide, `GIMBAL-W` | ±1,800 ticks | 85% |
 | `asymmetric-trend` | none by default | ±600 ticks, 70% on the trend side | 65% |
-| `dao-momentum-240` (`r/gimbal_demo`) | none by default | ±240 ticks, 65% on the trend side | 55% |
+| `dao-momentum-240` (`r/gimbal_momentum`) | none by default | ±240 ticks, 65% on the trend side | 55% |
 
 `narrow-band` was registered as `demo-band` on `onyx-1`; the app shows both as Narrow.
 
@@ -33,7 +33,7 @@ Try it at **[gimbal.timidan.xyz](https://gimbal.timidan.xyz)** (testnet `onyx-1`
 
 - `p/gimbal/`: 256-bit integer math and exact Q64.96 tick math (Gno has no `math/big`), the 5-minute-average guard, strategies, share accounting, the rebalance engine, the gnoweb range card, and tests.
 - `r/gimbal/`: the vault realm. GnoSwap adapter, `CreateVault`, JSON getters for the app, and its own gnoweb page.
-- `r/gimbal_demo/`: a separate realm that registers a strategy.
+- `r/gimbal_momentum/`: a separate realm that registers a strategy.
 - `scripts/gimbal-keeper.mjs`: a keeper bot with no dependencies. It reads every vault and calls `Rebalance` where allowed.
 - `scripts/fork-mainnet.sh`, `scripts/fork-seed.sh`: the local mainnet fork described below.
 - `deploy/`: the Dockerfile and compose file the hosted app runs from.
@@ -47,7 +47,7 @@ Try it at **[gimbal.timidan.xyz](https://gimbal.timidan.xyz)** (testnet `onyx-1`
 `scripts/fork-mainnet.sh` runs gnoland-1's GnoSwap code byte for byte under `gnodev`, with four admin and pre-mint addresses patched. `scripts/fork-seed.sh` rebuilds the GNOT/GNS 0.3% pool from mainnet's price and 144 initialized ticks (active liquidity within 0.001% of mainnet), then deploys Gimbal with `addpkg`, as on mainnet. This is mainnet code with a rebuilt pool, not a copy of mainnet state.
 
 - **Oracle.** Mainnet's pool keeps one price observation, so its 5-minute average can't be read for 5 minutes after any write. On the fork, a second deposit 38 s after the first reverted with `GNOSWAP-POOL-025`. Gimbal's `init` now grows the pool's observation buffer to 16 slots (anyone may), after which back-to-back deposits pass. The 17th pool write inside 5 minutes still reverts; at 3.5 s blocks, about 86 slots would remove that case. The app disables deposits while the average is unavailable. Withdraw never needs it.
-- **Cost.** Storage: `p/gimbal` 80,119 bytes, `r/gimbal` 102,807 bytes, `r/gimbal_demo` 4,849 bytes, 18.8 GNOT at 100 ugnot per byte. Gas: Deposit 266–290M, Rebalance 309M, Withdraw 132–136M, CreateVault 34M. Mainnet's block gas limit is 3B.
+- **Cost.** Storage: `p/gimbal` 80,119 bytes, `r/gimbal` 102,807 bytes, the strategy realm 4,849 bytes (measured as `r/gimbal_demo`), 18.8 GNOT at 100 ugnot per byte. Gas: Deposit 266–290M, Rebalance 309M, Withdraw 132–136M, CreateVault 34M. Mainnet's block gas limit is 3B.
 - **Staking.** GnoSwap's staker holds a staked position's NFT and refuses `IncreaseLiquidity`, `DecreaseLiquidity` and `Reposition` on it, and each restake restarts the warm-up at 30%. Gimbal's vaults are not staked, so they earn swap fees but not the GNS emissions staked positions receive.
 
 ### Replay on mainnet prices

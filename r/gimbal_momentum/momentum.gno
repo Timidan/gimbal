@@ -1,4 +1,4 @@
-package gimbal_demo
+package gimbal_momentum
 
 import (
 	"gno.land/p/g10u9tx2dlqmyct604nej6t36z6ncuwhp4hhe3ct/gimbal"
@@ -6,8 +6,8 @@ import (
 	gimbalrealm "gno.land/r/g10u9tx2dlqmyct604nej6t36z6ncuwhp4hhe3ct/gimbal"
 )
 
-// TightMomentumPolicy demonstrates a third-party realm implementing gimbal.RangePolicy
-// in 15 lines of readable Go and registering it on the live Gimbal vault realm.
+// TightMomentumPolicy is a strategy written outside Gimbal: a third-party realm implements
+// gimbal.RangePolicy in a few lines of Go and registers it on the Gimbal vault realm.
 type TightMomentumPolicy struct{}
 
 func (TightMomentumPolicy) Name() string        { return "dao-momentum-240" }
@@ -39,11 +39,11 @@ func Render(_ string) string {
 	shares := gimbalrealm.BalanceOf(realmAddr)
 	dir, swapIn, estOut := gimbalrealm.PreviewDeposit(0, 1000000, 0)
 	return ufmt.Sprintf(
-		"# Gimbal Composable Importer Demo\n\n"+
-			"Demonstrates third-party Gno composability importing both `p/gimbal` and `r/gimbal`.\n\n"+
-			"- Policy registered: `%t` (`dao-momentum-240`)\n"+
-			"- DAO Treasury `GIMBAL-T` (`GRC20`) Balance: `%d`\n"+
-			"- Live Zap Quote for 1,000,000 wugnot -> swapIn=%d (zeroForOne=%t, estOut=%d GNS)\n",
+		"# dao-momentum-240: a Gimbal strategy from another realm\n\n"+
+			"This realm imports `p/gimbal` and `r/gimbal`, implements `gimbal.RangePolicy` and registers it on the vault realm.\n\n"+
+			"- Registered on Gimbal: `%t`\n"+
+			"- This realm's `GIMBAL-T` balance: `%d`\n"+
+			"- Deposit quote for 1,000,000 wugnot: swaps %d in (zeroForOne=%t), about %d GNS out\n",
 		registered, shares, swapIn, dir, estOut,
 	)
 }

@@ -16,6 +16,8 @@ const CHAIN_ID = process.env.GIMBAL_CHAIN_ID || 'onyx-1'
 const GNOWEB = process.env.GIMBAL_GNOWEB || 'https://onyx.testnets.gno.land'
 const OWNER = process.env.GIMBAL_OWNER || 'g10u9tx2dlqmyct604nej6t36z6ncuwhp4hhe3ct'
 const REALM = process.env.GIMBAL_REALM_PATH || `gno.land/r/${OWNER}/gimbal`
+// onyx-1 runs the strategy realm under its earlier name.
+const STRATEGY_SRC = process.env.GIMBAL_STRATEGY_SRC || (CHAIN_ID === 'onyx-1' ? 'gimbal_demo/demo.gno' : 'gimbal_momentum/momentum.gno')
 const KEEPER = process.env.GIMBAL_KEEPER || 'g1zvuy4ncsvt4tvvw3d8z2639mac7l2mt025syqf'
 const WUGNOT = 'gno.land/r/gnoland/wugnot'
 const WUGNOT_KEY = 'gno.land/r/gnoland/wugnot.wugnot'
@@ -28,7 +30,7 @@ const DEFAULT_ZAP = 100000
 
 const SOURCES = [
   { label: 'p/gimbal/policy.gno', path: `gno.land/p/${OWNER}/gimbal/policy.gno` },
-  { label: 'r/gimbal_demo/demo.gno', path: `gno.land/r/${OWNER}/gimbal_demo/demo.gno` },
+  { label: `r/${STRATEGY_SRC}`, path: `gno.land/r/${OWNER}/${STRATEGY_SRC}` },
   { label: 'p/gimbal/engine.gno', path: `gno.land/p/${OWNER}/gimbal/engine.gno` },
 ]
 

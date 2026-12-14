@@ -68,7 +68,7 @@ KEY=keel-deployer tx gno.land/r/gnoswap/staker SetPoolTier "$W:$G:3000" 1 || tru
 echo "-- deploy Gimbal with addpkg, as on mainnet"
 D=g10u9tx2dlqmyct604nej6t36z6ncuwhp4hhe3ct
 pass=$(grep "^GIMBAL_DEPLOYER_PASS=" .env.local | cut -d= -f2- | sed -e 's/^"//' -e 's/"$//')
-for pk in "p/gimbal gno.land/p/$D/gimbal" "r/gimbal gno.land/r/$D/gimbal" "r/gimbal_demo gno.land/r/$D/gimbal_demo"; do
+for pk in "p/gimbal gno.land/p/$D/gimbal" "r/gimbal gno.land/r/$D/gimbal" "r/gimbal_momentum gno.land/r/$D/gimbal_momentum"; do
   set -- $pk; echo "$2"
   printf '%s\n' "$pass" | gnokey maketx addpkg -pkgdir "$1" -pkgpath "$2" -gas-fee 1000000ugnot -gas-wanted 400000000 \
     -max-deposit 100000000000ugnot -chainid dev -remote $R -broadcast -insecure-password-stdin keel-deployer 2>&1 |

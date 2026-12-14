@@ -55,7 +55,7 @@ export function computeAdaptiveRange(
   return band(spot, twap, spacing, lo, hi, width, trigger, 5000)
 }
 
-// Defaults from p/gimbal/policy.gno and r/gimbal_demo/demo.gno: [halfWidth, triggerPct, skewBps].
+// Defaults from p/gimbal/policy.gno and r/gimbal_momentum/momentum.gno: [halfWidth, triggerPct, skewBps].
 const POLICIES: Record<string, [number, number, number]> = {
   'tight-fee': [300, 60, 5000],
   'wide-passive': [1800, 85, 5000],
