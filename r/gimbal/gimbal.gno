@@ -76,13 +76,13 @@ func init(cur realm) {
 		pl.IncreaseObservationCardinalityNext(cross(cur), wugnotKey, gnsKey, poolFee, oracleSlots)
 	}
 
-	for _, p := range []gimbal.RangePolicy{gimbal.TightFeePolicy{}, gimbal.WidePassivePolicy{}, gimbal.AsymmetricTrendPolicy{}, gimbal.DemoBandPolicy{}} {
+	for _, p := range []gimbal.RangePolicy{gimbal.TightFeePolicy{}, gimbal.WidePassivePolicy{}, gimbal.AsymmetricTrendPolicy{}, gimbal.NarrowBandPolicy{}} {
 		policies = append(policies, policyEntry{p.Name(), p.Description(), p})
 	}
 
 	initDefaultVault("WUGNOT/GNS Tight", "GIMBAL-T", "gimbal-tight", "tight-fee", 300, 60, cur)
 	initDefaultVault("WUGNOT/GNS Wide", "GIMBAL-W", "gimbal-wide", "wide-passive", 1800, 300, cur)
-	initDefaultVault("WUGNOT/GNS Demo Band", "GIMBAL-D", "gimbal-demo", "demo-band", 120, 60, cur)
+	initDefaultVault("WUGNOT/GNS Narrow", "GIMBAL-N", "gimbal-narrow", "narrow-band", 120, 60, cur)
 }
 
 func initDefaultVault(name, symbol, slug, policyName string, halfWidth int32, cooldown int64, rlm realm) {

@@ -59,7 +59,8 @@ export function computeAdaptiveRange(
 const POLICIES: Record<string, [number, number, number]> = {
   'tight-fee': [300, 60, 5000],
   'wide-passive': [1800, 85, 5000],
-  'demo-band': [120, 50, 5000],
+  'narrow-band': [120, 50, 5000],
+  'demo-band': [120, 50, 5000], // narrow-band's name on onyx-1
   'asymmetric-trend': [600, 65, 7000],
   'dao-momentum-240': [240, 55, 6500],
 }

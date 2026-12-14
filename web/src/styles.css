@@ -246,6 +246,8 @@ table.vaults { width: 100%; border-collapse: collapse }
 .key::before { content: ""; display: inline-block; vertical-align: middle; margin-right: 6px; width: 14px; height: 8px }
 .gimbal-key::before { height: 10px; background: rgba(255, 222, 170, .1); box-shadow: inset 0 1.5px var(--amber), inset 0 -1.5px var(--amber) }
 .fixed-key::before { height: 0; border-top: 1.5px dashed var(--faint) }
+.price-key { white-space: nowrap }
+.price-key::before { height: 0; border-top: 2px solid rgba(255, 255, 255, .9) }
 
 .prices { display: grid; gap: 8px }
 .prices > div { display: grid; grid-template-columns: 1fr auto; align-items: baseline; column-gap: 12px; background: var(--raised); border-radius: var(--r-inner); padding: 12px 16px }

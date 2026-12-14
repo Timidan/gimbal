@@ -20,18 +20,18 @@ func AlignTickFloor(tick, spacing int32) int32 {
 
 type TightFeePolicy struct { HalfWidthTicks, TriggerPct int32 }
 type WidePassivePolicy struct { HalfWidthTicks, TriggerPct int32 }
-type DemoBandPolicy struct { HalfWidthTicks, TriggerPct int32 }
+type NarrowBandPolicy struct { HalfWidthTicks, TriggerPct int32 }
 type AsymmetricTrendPolicy struct { HalfWidthTicks, SkewBps, TriggerPct int32 }
 
 func (TightFeePolicy) Name() string        { return "tight-fee" }
 func (WidePassivePolicy) Name() string     { return "wide-passive" }
 func (AsymmetricTrendPolicy) Name() string { return "asymmetric-trend" }
-func (DemoBandPolicy) Name() string        { return "demo-band" }
+func (NarrowBandPolicy) Name() string      { return "narrow-band" }
 
 func (TightFeePolicy) Description() string { return "Concentrate liquidity near the price." }
 func (WidePassivePolicy) Description() string { return "Use a wide range with infrequent recentering." }
 func (AsymmetricTrendPolicy) Description() string { return "Put more of the range on the side the price is moving, judged against its 5-minute average." }
-func (DemoBandPolicy) Description() string { return "Use a narrow band for testnet demonstrations." }
+func (NarrowBandPolicy) Description() string { return "Keep a narrow band around the price: it earns the most while in range and moves most often." }
 
 func fallback(v, d int32) int32 {
 	if v == 0 { return d }
@@ -71,7 +71,7 @@ func (v TightFeePolicy) ComputeRange(p, t, s, l, h int32) (int32, int32, bool) {
 func (v WidePassivePolicy) ComputeRange(p, t, s, l, h int32) (int32, int32, bool) {
 	return band(p, t, s, l, h, fallback(v.HalfWidthTicks, 1800), fallback(v.TriggerPct, 85), 5000)
 }
-func (v DemoBandPolicy) ComputeRange(p, t, s, l, h int32) (int32, int32, bool) {
+func (v NarrowBandPolicy) ComputeRange(p, t, s, l, h int32) (int32, int32, bool) {
 	return band(p, t, s, l, h, fallback(v.HalfWidthTicks, 120), fallback(v.TriggerPct, 50), 5000)
 }
 func (v AsymmetricTrendPolicy) ComputeRange(p, t, s, l, h int32) (int32, int32, bool) {

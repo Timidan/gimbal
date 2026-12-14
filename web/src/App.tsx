@@ -15,6 +15,7 @@ import { Portfolio } from './components/Portfolio'
 import { Spinner } from './components/ui'
 import { Reference, type Page } from './components/Reference'
 import { PolicyStudio } from './components/PolicyStudio'
+import { templateName } from './components/Market'
 import { Keeper } from './components/Keeper'
 import { CreateVault } from './components/CreateVault'
 
@@ -145,7 +146,7 @@ export default function App() {
           : path === 'vaults' ? <VaultList session={session} />
           : path === 'create' ? <CreateVault session={session} />
           : path === 'portfolio' ? <Portfolio session={session} recent={recent} />
-          : path.startsWith('strategies') ? <PolicyStudio key={path} snap={session.snap} initialPolicy={path.split('/')[1]} />
+          : path.startsWith('strategies') ? <PolicyStudio key={path} snap={session.snap} initialPolicy={templateName(path.split('/')[1] ?? '')} />
           : path === 'keeper' ? <Keeper session={session} />
           : <Landing session={session} />}
     </main>

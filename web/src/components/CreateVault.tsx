@@ -5,7 +5,7 @@ import * as wallet from '../lib/adena'
 import { alignTickFloor, computeRange } from '../lib/clmm'
 import type { Session } from '../lib/session'
 import { strategyName } from '../lib/tokens'
-import { PoolPicker, PriceRange, primaryPool, templates, tickLimit, tokens } from './Market'
+import { PoolPicker, PriceRange, primaryPool, templateName, templates, tickLimit, tokens } from './Market'
 import { Notice, Spinner } from './ui'
 
 export function CreateVault({ session }: { session: Session }) {
@@ -63,7 +63,7 @@ export function CreateVault({ session }: { session: Session }) {
           </select>
         </label>
         <p>{policy.description}</p>
-        {templates.includes(policyName)
+        {templates.includes(templateName(policyName))
           ? <PriceRange title="First range" {...{ lower, upper, a, b, spot: pool.spot }} />
           : <p>The contract works out this strategy's first range when the vault is created.</p>}
       </section>

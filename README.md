@@ -6,18 +6,28 @@ GnoSwap liquidity that stays on the price: deposit GNOT into a vault that keeps 
 
 *The home page on testnet `onyx-1` (gimbal.timidan.xyz), with the test account signing.*
 
-Try it at **[gimbal.timidan.xyz](https://gimbal.timidan.xyz)** (testnet `onyx-1`; the Test account deposits without a wallet). Gimbal is live on testnet: [vault realm `r/gimbal`](https://onyx.testnets.gno.land/r/g10u9tx2dlqmyct604nej6t36z6ncuwhp4hhe3ct/gimbal), [library `p/gimbal`](https://onyx.testnets.gno.land/p/g10u9tx2dlqmyct604nej6t36z6ncuwhp4hhe3ct/gimbal), [strategy realm `r/gimbal_demo`](https://onyx.testnets.gno.land/r/g10u9tx2dlqmyct604nej6t36z6ncuwhp4hhe3ct/gimbal_demo). It was called Keel until 13 Dec 2026; that build's receipts are kept below. Links to the mainnet deployment and the video go here once they exist.
+Try it at **[gimbal.timidan.xyz](https://gimbal.timidan.xyz)** (testnet `onyx-1`; the Test account deposits without a wallet). Gimbal is live on testnet: [vault realm `r/gimbal`](https://onyx.testnets.gno.land/r/g10u9tx2dlqmyct604nej6t36z6ncuwhp4hhe3ct/gimbal), [library `p/gimbal`](https://onyx.testnets.gno.land/p/g10u9tx2dlqmyct604nej6t36z6ncuwhp4hhe3ct/gimbal), [strategy realm `r/gimbal_demo`](https://onyx.testnets.gno.land/r/g10u9tx2dlqmyct604nej6t36z6ncuwhp4hhe3ct/gimbal_demo). It was called Keel until 13 Dec 2026; that build's receipts are kept below. Video: [youtu.be/K_Tr3gXsDCg](https://youtu.be/K_Tr3gXsDCg). The mainnet link goes here once it exists.
 
 ## How it works
 
-1. **Deposit.** The vault wraps your GNOT, swaps the right part into GNS so the pair fits its range, adds both to its one GnoSwap position (a single LP NFT) and mints you shares. Shares are GRC20 tokens (`GIMBAL-T`, `GIMBAL-W`, `GIMBAL-D`) registered in `grc20reg`, so they move like any other token.
-2. **Rebalance.** Once the pool's 5-minute average price is 60% of the way from the middle of the range to an edge, any wallet can call `Rebalance`. A brief push of the price alone can't trigger it, and the new range must contain that average. It pulls the liquidity, swaps inside the vault to fit the new range with a minimum output set from the pool's 5-minute average, and calls GnoSwap's `Reposition` on the same NFT. It refuses while the price is more than 120 ticks (1.21%) off that average, and inside the vault's cooldown.
+1. **Deposit.** The vault wraps your GNOT, swaps the right part into GNS so the pair fits its range, adds both to its one GnoSwap position (a single LP NFT) and mints you shares. Shares are GRC20 tokens (`GIMBAL-T`, `GIMBAL-W`, `GIMBAL-N`; the narrow vault's shares are `GIMBAL-D` on `onyx-1`) registered in `grc20reg`, so they move like any other token. The wallet pays in native GNOT; a withdrawal returns wrapped GNOT (`wugnot`) and GNS.
+2. **Rebalance.** Once the pool's 5-minute average price has moved a set share of the way from the middle of the range to an edge (the strategy's trigger, in the table below), any wallet can call `Rebalance`. A brief push of the price alone can't trigger it, and the new range must contain that average. It pulls the liquidity, swaps inside the vault to fit the new range with a minimum output set from the pool's 5-minute average, and calls GnoSwap's `Reposition` on the same NFT. It refuses while the price is more than 120 ticks (1.21%) off that average, and inside the vault's cooldown.
 3. **Compound.** Collects the position's swap fees and adds them back to it.
 4. **Withdraw.** Burns shares for both tokens, at any time. No admin function can move deposits.
 
 **Fees.** No deposit or withdrawal fee. 10% of the swap fees a vault harvests: 7% to the treasury and 3% to whoever made the call that harvested them (`Deposit`, `Withdraw`, `Compound` or `Rebalance`). On a deposit or withdrawal that is the depositor.
 
-**Strategies.** A strategy is a Go type that implements `gimbal.RangePolicy` (three methods). Anyone can register one from their own realm with `RegisterPolicy` (its name and description are stored then and escaped on the realm page), and a vault's manager can switch to it with `SetVaultPolicy`: the first call announces the switch, the same call 24 hours later applies it. Built in: `tight-fee`, `wide-passive`, `asymmetric-trend`, `demo-band`. `r/gimbal_demo` registers `dao-momentum-240` from a separate realm.
+**Strategies.** A strategy is a Go type that implements `gimbal.RangePolicy` (three methods). Anyone can register one from their own realm with `RegisterPolicy` (its name and description are stored then and escaped on the realm page), and a vault's manager can switch to it with `SetVaultPolicy`: the first call announces the switch, the same call 24 hours later applies it. `r/gimbal_demo` registers `dao-momentum-240` from a separate realm.
+
+| Strategy | Vault | Half width, before snapping to 60-tick spacing | Moves when the average is this far to an edge |
+|---|---|---:|---:|
+| `narrow-band` | Narrow, `GIMBAL-N` | ±120 ticks | 50% |
+| `tight-fee` | Tight, `GIMBAL-T` | ±300 ticks | 60% |
+| `wide-passive` | Wide, `GIMBAL-W` | ±1,800 ticks | 85% |
+| `asymmetric-trend` | none by default | ±600 ticks, 70% on the trend side | 65% |
+| `dao-momentum-240` (`r/gimbal_demo`) | none by default | ±240 ticks, 65% on the trend side | 55% |
+
+`narrow-band` was registered as `demo-band` on `onyx-1`; the app shows both as Narrow.
 
 ## Repository
 
@@ -42,7 +52,9 @@ Try it at **[gimbal.timidan.xyz](https://gimbal.timidan.xyz)** (testnet `onyx-1`
 
 ### Replay on mainnet prices
 
-The home page replays GnoSwap mainnet's daily GNOT/GNS closes from 16 Sep to 13 Dec 2026 through the `tight-fee` settings (`web/src/components/Explainer.tsx`, a TypeScript copy of `p/gimbal`'s band rule). A range set once around the first close holds 1 of 89 closes in range. The same range moved by Gimbal holds 85 of 89, with 6 moves. It is a simulation on daily closes, not a record of live trading.
+The home page replays GnoSwap mainnet's daily GNOT/GNS closes from 16 Sep to 13 Dec 2026 through the selected vault's settings (`web/src/components/Explainer.tsx`, a TypeScript copy of `p/gimbal`'s band rule). It opens on Narrow: a range set once around the first close holds 1 of 89 closes in range, and the same range moved by Gimbal holds 84 of 89, with 7 moves. Tight gives 1 and 85 of 89, with 6 moves.
+
+Most of that gap is one price move in late September. Started on 27 Sep, a fixed Tight range holds all 78 closes, the same as Gimbal; a fixed Narrow range holds 18 of 78 against Gimbal's 77. It is a simulation on daily closes, not a record of trading or of fees earned.
 
 ### Testnet receipts (`onyx-1`)
 
@@ -57,8 +69,10 @@ The home page replays GnoSwap mainnet's daily GNOT/GNS closes from 16 Sep to 13 
 | `gimbal.Deposit` (vault 0) | 1842282 | 305,935,019 | [`OEEJEUcI...`](https://gnoscan.io/transactions/details?txhash=OEEJEUcIPgD7YfKYVryYtJjbRh3yMwhzQCCFR4GBwtw%3D&chainId=onyx-1) | 0.05 `wugnot` in, 48,879 GIMBAL-T out, LP NFT #35 at [13440, 14040); 30,065 bytes of storage |
 | `gimbal_demo.RegisterDaoPolicy` | 1847924 | 10,070,398 | [`yEKIkxn/...`](https://gnoscan.io/transactions/details?txhash=yEKIkxn%2FCJEv9T5Jdzx1A0tY7cBUwJCfnjYEfl5DgWI%3D&chainId=onyx-1) | Strategy `dao-momentum-240` registered on `r/gimbal` from another realm |
 | `gimbal.Deposit` (vault 2) | 1847936 | 308,605,533 | [`MzutvJhD...`](https://gnoscan.io/transactions/details?txhash=MzutvJhD0ZYWi%2Fo5tD49ZQIpKUIY%2BRpDPceB5RAqgjI%3D&chainId=onyx-1) | 5 `wugnot` in from the deployer, LP NFT #37 minted at [13620, 13860) |
-| `gimbal.Rebalance` (vault 2) | 1849270 | 340,354,526 | [`a555nmen...`](https://gnoscan.io/transactions/details?txhash=a555nmenUmXj8fdzL654V8NaXm9cwpWXheGzdBGhuCQ%3D&chainId=onyx-1) | Range moved from ticks [13620, 13860) to [13500, 13800) on the same LP NFT #37 after the 5-minute average crossed the trigger; collected 5,423 ugnot of swap fees, kept 90% in the position |
+| `gimbal.Rebalance` (vault 2) | 1849270 | 340,354,526 | [`a555nmen...`](https://gnoscan.io/transactions/details?txhash=a555nmenUmXj8fdzL654V8NaXm9cwpWXheGzdBGhuCQ%3D&chainId=onyx-1) | The testnet pool is thin, so we moved its price ourselves with a swap at block 1849194. Once the 5-minute average crossed the trigger, the range moved from ticks [13620, 13860) to [13500, 13800) on the same LP NFT #37; collected 5,423 ugnot of swap fees, kept 90% in the position |
 | `gimbal.Deposit` (vault 2, hosted app) | 1856513 | 301,421,526 | [`pAXL1NJ4...`](https://gnoscan.io/transactions/details?txhash=pAXL1NJ4x%2FnqgPVYeIFoCq%2BDnt50%2FG0H1CSaut0hzkc%3D&chainId=onyx-1) | 0.1 GNOT from the gimbal.timidan.xyz test account, added to NFT #37 (the deposit in the video) |
+| `gimbal.Withdraw` (vault 0) | 1858042 | 149,816,297 | [`28R0gOE+...`](https://gnoscan.io/transactions/details?txhash=28R0gOE%2B%2BGRyi18dSdOclpEBJVyAih4edRVI1tj4JMg%3D&chainId=onyx-1) | The test account burned 20,000 GIMBAL-T for 12,677 `wugnot` and 29,066 GNS, taken from NFT #35 |
+| `gimbal.Compound` (vault 2) | 1858045 | 293,355,614 | [`9hds9m+B...`](https://gnoscan.io/transactions/details?txhash=9hds9m%2BBxH8DJUw%2FGa6RkOaTZWVUmVenNUw5JuDMT2E%3D&chainId=onyx-1) | Swapped 244,353 GNS of collected fees and idle balance for 62,058 `wugnot` and added both to NFT #37 (liquidity +17,723,892) |
 
 ### Testnet receipts (`onyx-1`, under the name Keel)
 
@@ -111,11 +125,18 @@ GIMBAL_RPC=http://127.0.0.1:26657 GIMBAL_CHAIN_ID=dev node scripts/gimbal-keeper
 
 `--execute --interval 30` sends the allowed `Rebalance` calls every 30 seconds.
 
+## Credits
+
+- [GnoSwap](https://gnoswap.io): the pool, position and router realms Gimbal calls. `scripts/fork-mainnet.sh` downloads their gnoland-1 source to run a local fork; none of it is copied into this repository.
+- `p/gimbal/math.gno` uses the Q128 constants of Uniswap v3's `TickMath` (GPL-2.0-or-later).
+- The app uses React, Vite, Express, Tailwind CSS, Base UI, Motion, Number Flow, Sonner, Phosphor Icons, [TradingView Lightweight Charts™](https://www.tradingview.com/) (Apache-2.0, also credited in the app's footer), and the Instrument Sans and Geist Mono fonts (SIL Open Font License, through Fontsource).
+- The GNOT, GNS and Adena marks in `web/public` belong to Gno.land, GnoSwap and Adena. Gimbal is an independent project, not run or endorsed by any of them.
+
 ## Limits
 
 - The contracts are unaudited.
 - The vaults are not staked, so they earn swap fees but no GNS emissions.
 - Anyone can create a vault with `CreateVault` (price guard at most 200 ticks, cooldown at least 60 seconds, swap slippage at most 3%) and any registered strategy. Its manager can switch strategy after a 24-hour notice shown on the vault page, so a created vault is only as safe as its manager and strategy.
 - With 16 observation slots, a 17th pool write inside 5 minutes makes deposits revert until the window passes.
-- At current vault sizes the 3% caller reward does not cover a keeper's gas.
-- The test account only deposits, up to 0.1 GNOT, and only on testnets. Withdrawing needs Adena.
+- At current vault sizes the 3% caller reward does not cover a keeper's gas: the range move above paid its caller 0.000162 `wugnot`, while the keeper script offers a 0.7 GNOT transaction fee. We run the keeper ourselves (`scripts/gimbal-keeper.mjs`, also on the Keeper page) and pay its gas; Rebalance stays open to any wallet.
+- The test account works only on testnets. It can deposit up to 0.1 GNOT, rebalance, compound and create a vault; withdrawing needs Adena.

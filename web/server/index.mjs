@@ -36,7 +36,7 @@ const POLICIES = [
   { name: 'tight-fee', description: 'Concentrate liquidity near spot.' },
   { name: 'wide-passive', description: 'Use a wide range with infrequent recentering.' },
   { name: 'asymmetric-trend', description: 'Extend the band in the direction of spot versus TWAP.' },
-  { name: 'demo-band', description: 'Use a narrow band for testnet demonstrations.' },
+  { name: 'narrow-band', description: 'Keep a narrow band around the price: it earns the most while in range and moves most often.' },
 ]
 
 const explorerUrl = (hash) =>
@@ -321,7 +321,7 @@ function gnokeyCall({ pkgpath, func, args = [], send, gasWanted, gasFee }) {
     const argv = ['maketx', 'call', '-pkgpath', pkgpath, '-func', func, ...args.flatMap((a) => ['-args', String(a)])]
     if (send) argv.push('-send', send)
     argv.push('-gas-fee', gasFee, '-gas-wanted', String(gasWanted), '-chainid', CHAIN_ID, '-remote', remote,
-      '-broadcast', '-insecure-password-stdin', 'keel-keeper')
+      '-broadcast', '-insecure-password-stdin', process.env.GIMBAL_KEY_NAME || 'keel-keeper')
     const child = spawn('gnokey', argv, {
       env: { ...process.env, PATH: `${process.env.HOME}/.local/bin:${process.env.PATH}` },
     })

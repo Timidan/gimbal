@@ -35,7 +35,7 @@ func TestRenderVaultRangeSVG(t *testing.T) {
 
 	outRange := RenderVaultRangeSVG(RangeCard{
 		VaultName:      "WUGNOT/GNS <Demo>",
-		PolicyName:     "demo-band",
+		PolicyName:     "narrow-band",
 		TickLower:      13740,
 		TickUpper:      13980,
 		SpotTick:       14040,

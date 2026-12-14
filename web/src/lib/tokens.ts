@@ -27,7 +27,8 @@ const KNOWN: Record<string, TokenMeta> = {
 const STRATEGIES: Record<string, string> = {
   'tight-fee': 'Tight range',
   'wide-passive': 'Wide range',
-  'demo-band': 'Narrow range',
+  'narrow-band': 'Narrow range',
+  'demo-band': 'Narrow range', // the same strategy's name on onyx-1
   'asymmetric-trend': 'Trend range',
 }
 export const strategyName = (policy: string) => STRATEGIES[policy] ?? policy

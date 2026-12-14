@@ -132,7 +132,8 @@ const OFFICIAL = 3
 
 export function Landing({ session }: { session: Session }) {
   const { snap } = session
-  const official = snap.vaults.filter(v => v.id < OFFICIAL)
+  // Narrowest first: it moves most often, so it opens the page.
+  const official = snap.vaults.filter(v => v.id < OFFICIAL).sort((a, b) => rangeWidth(a) - rangeWidth(b))
   const first = official.find(v => v.posId > 0) ?? official[0] ?? snap.vaults[0]
   const [pick, setPick] = useState(String(first?.id ?? 0))
   if (!first) return <p className="empty">No vaults on this realm yet.</p>
@@ -171,7 +172,7 @@ export function Landing({ session }: { session: Session }) {
       </div>
       <div className="hero-deposit">
         {official.length > 1 && <Segmented label="Vault" value={pick} onChange={setPick}
-          options={official.map(v => [String(v.id), strategyName(v.policy).replace(/ range$/, '')] as const)} />}
+          options={official.map(v => [String(v.id), `${strategyName(v.policy).replace(/ range$/, '')} ±${pct(rangeWidth(v))}`] as const)} />}
         <a className="deposit-vault" href={`#/vault/${vault.id}`}>
           <Pair t0={t0} t1={t1} size={28} />
           <span><strong>{strategyName(vault.policy)} vault</strong><small>±{pct(rangeWidth(vault))} range</small></span>

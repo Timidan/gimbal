@@ -73,4 +73,6 @@ export function PriceRange({ lower, upper, spot, a, b, current = price(spot), pa
     </section>
   )
 }
-export const templates = ['tight-fee', 'wide-passive', 'volatility-adaptive', 'asymmetric-trend', 'dao-momentum-240', 'demo-band']
+export const templates = ['tight-fee', 'wide-passive', 'volatility-adaptive', 'asymmetric-trend', 'dao-momentum-240', 'narrow-band']
+/** onyx-1 registered narrow-band under its earlier name. */
+export const templateName = (policy: string) => policy === 'demo-band' ? 'narrow-band' : policy

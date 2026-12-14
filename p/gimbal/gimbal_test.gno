@@ -279,8 +279,8 @@ func TestVaultLifecycle(t *testing.T) {
 		t.Fatal("fee distribution or reinvestment")
 	}
 
-	if v.SetPolicy("bob", DemoBandPolicy{}) == nil { t.Fatal("unauthorized switch") }
-	must(v.SetPolicy("admin", DemoBandPolicy{}))
+	if v.SetPolicy("bob", NarrowBandPolicy{}) == nil { t.Fatal("unauthorized switch") }
+	must(v.SetPolicy("admin", NarrowBandPolicy{}))
 	m.spot, m.twap = 160, 140 // spot past the trigger, its 5-minute average not
 	if v.Rebalance(m, "keeper", 300) == nil || m.moves != 0 { t.Fatal("spot-only trigger") }
 	v.Config.MaxDeviation = 120 // spot 90 ticks over the average: the new range would trigger again at once
