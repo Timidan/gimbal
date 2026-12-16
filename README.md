@@ -6,7 +6,9 @@ GnoSwap liquidity that stays on the price: deposit GNOT into a vault that keeps 
 
 *The home page on testnet `onyx-1` (gimbal.timidan.xyz), with the test account signing.*
 
-Try it at **[gimbal.timidan.xyz](https://gimbal.timidan.xyz)** (testnet `onyx-1`; the Test account deposits without a wallet). Gimbal is live on testnet: [vault realm `r/gimbal`](https://onyx.testnets.gno.land/r/g10u9tx2dlqmyct604nej6t36z6ncuwhp4hhe3ct/gimbal), [library `p/gimbal`](https://onyx.testnets.gno.land/p/g10u9tx2dlqmyct604nej6t36z6ncuwhp4hhe3ct/gimbal), [strategy realm `r/gimbal_demo`](https://onyx.testnets.gno.land/r/g10u9tx2dlqmyct604nej6t36z6ncuwhp4hhe3ct/gimbal_demo) (`r/gimbal_momentum` from mainnet on). It was called Keel until 13 Dec 2026; that build's receipts are kept below. Video: [youtu.be/GEoZaIDvmKs](https://youtu.be/GEoZaIDvmKs). The mainnet link goes here once it exists.
+Gimbal is live on Gno.land mainnet (`gnoland-1`): [vault realm `r/gimbal`](https://gno.land/r/g10u9tx2dlqmyct604nej6t36z6ncuwhp4hhe3ct/gimbal), [library `p/gimbal`](https://gno.land/p/g10u9tx2dlqmyct604nej6t36z6ncuwhp4hhe3ct/gimbal), [strategy realm `r/gimbal_momentum`](https://gno.land/r/g10u9tx2dlqmyct604nej6t36z6ncuwhp4hhe3ct/gimbal_momentum). Its three vaults are open and hold no deposits yet; receipts below.
+
+Try the app at **[gimbal.timidan.xyz](https://gimbal.timidan.xyz)**. It runs on testnet `onyx-1`, where the Test account deposits without a wallet and Gimbal is also live: [vault realm `r/gimbal`](https://onyx.testnets.gno.land/r/g10u9tx2dlqmyct604nej6t36z6ncuwhp4hhe3ct/gimbal), [library `p/gimbal`](https://onyx.testnets.gno.land/p/g10u9tx2dlqmyct604nej6t36z6ncuwhp4hhe3ct/gimbal), [strategy realm `r/gimbal_demo`](https://onyx.testnets.gno.land/r/g10u9tx2dlqmyct604nej6t36z6ncuwhp4hhe3ct/gimbal_demo). It was called Keel until 13 Dec 2026; that build's receipts are kept below. Video: [youtu.be/GEoZaIDvmKs](https://youtu.be/GEoZaIDvmKs).
 
 ## How it works
 
@@ -55,6 +57,17 @@ Try it at **[gimbal.timidan.xyz](https://gimbal.timidan.xyz)** (testnet `onyx-1`
 The home page replays GnoSwap mainnet's daily GNOT/GNS closes from 16 Sep to 13 Dec 2026 through the selected vault's settings (`web/src/components/Explainer.tsx`, a TypeScript copy of `p/gimbal`'s band rule). It opens on Narrow: a range set once around the first close holds 1 of 89 closes in range, and the same range moved by Gimbal holds 84 of 89, with 7 moves. Tight gives 1 and 85 of 89, with 6 moves.
 
 Most of that gap is one price move in late September. Started on 27 Sep, a fixed Tight range holds all 78 closes, the same as Gimbal; a fixed Narrow range holds 18 of 78 against Gimbal's 77. It is a simulation on daily closes, not a record of trading or of fees earned.
+
+### Mainnet receipts (`gnoland-1`)
+
+Deployed from the same key as on testnet. On mainnet a new package goes live by itself about an hour after it passes GPAS, Gno.land's automatic package check; the storage deposit is charged to the deployer then.
+
+| Action | Block | Gas used | Transaction | Result |
+|---|---:|---:|---|---|
+| Submit `p/gimbal` | 2326851 | 63,261,507 | [`rvrrX/DT...`](https://gnoscan.io/transactions/details?txhash=rvrrX%2FDTLpY8wdKeDDhjp7LDO%2BaEAPMAyQz45dhbxI4%3D&chainId=gnoland-1) | Passed GPAS 13:41 UTC on 16 Dec, live 14:42 UTC; storage 8.01 GNOT |
+| Submit `r/gimbal` | 2326854 | 45,977,321 | [`Tyh6dVJr...`](https://gnoscan.io/transactions/details?txhash=Tyh6dVJr76rQd8nJgjWbQ%2BmaFbnp2xI7oC59e0zGErs%3D&chainId=gnoland-1) | Passed 14:41 UTC, live 15:42 UTC; `init` opened vaults GIMBAL-T, GIMBAL-W, GIMBAL-N and grew the GNOT/GNS pool's price buffer to 16 slots; 8.97 GNOT |
+| Submit `r/gimbal_momentum` | 2326856 | 4,826,271 | [`rkiMWw+F...`](https://gnoscan.io/transactions/details?txhash=rkiMWw%2BFNsnaPsgdI75ARhwVjehozo6TaKZSKnbiOMk%3D&chainId=gnoland-1) | Passed 15:41 UTC, live 16:42 UTC; storage 0.49 GNOT |
+| `gimbal_momentum.RegisterDaoPolicy` | 2329615 | 10,076,794 | [`tWsJYKZz...`](https://gnoscan.io/transactions/details?txhash=tWsJYKZzPBPzlmQotudwVhCWrLdNqTzsYep%2BEDN3AOE%3D&chainId=gnoland-1) | Strategy `dao-momentum-240` registered on `r/gimbal` from another realm; the realm page now lists 5 strategies |
 
 ### Testnet receipts (`onyx-1`)
 
