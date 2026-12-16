@@ -7,7 +7,7 @@ import type { Snapshot } from '../lib/api'
 import type { Session, Signer } from '../lib/session'
 import { testAccountAllowed } from '../lib/session'
 import { fmt, GNOT, GNS, shareToken, short, units, WUGNOT } from '../lib/tokens'
-import { Explain, Spinner, TokenIcon, Usd } from './ui'
+import { Spinner, TokenIcon, Usd } from './ui'
 
 /** Crossbar lockup: the price (orange) is the G's crossbar; the open G is the range that moves to meet it. */
 export function Logo() {
@@ -48,11 +48,22 @@ export function Header({ route, session, chainId, onSignOut }: { route: string; 
         {NAV.map(([href, label]) => <a key={href} href={href} aria-current={isAt(route, href) ? 'page' : undefined}>{label}</a>)}
       </nav>
       <div className="account">
-        {chainId && <Explain className="network" tip={chainId === 'gnoland-1' ? 'Gno.land mainnet.' : `Gno.land's ${chainId} testnet. Tokens here have no value; dollar amounts use GnoSwap's mainnet prices.`}>{chainId === 'gnoland-1' ? 'Gno.land' : `${chainId} testnet`}</Explain>}
+        {chainId && <NetworkSwitch chainId={chainId} route={route} />}
         {session && <AccountButton session={session} onSignOut={onSignOut} />}
       </div>
     </div>
   </header>
+}
+
+/** Testnet and mainnet run as two copies of the app; the other one opens on the same page. */
+const SITES = [['onyx-1', 'Testnet', 'https://gimbal.timidan.xyz'], ['gnoland-1', 'Mainnet', 'https://mainnet.gimbal.timidan.xyz']] as const
+
+function NetworkSwitch({ chainId, route }: { chainId: string; route: string }) {
+  return <nav className="segmented net-switch" aria-label="Network">
+    {SITES.map(([id, label, url]) => id === chainId
+      ? <span key={id} className="on" aria-current="page">{label}</span>
+      : <a key={id} href={`${url}/#/${route}`}>{label}</a>)}
+  </nav>
 }
 
 /** Phones get a bottom tab bar instead of the top nav. */
@@ -67,7 +78,7 @@ export function TabBar({ route }: { route: string }) {
 function AccountButton({ session, onSignOut }: { session: Session; onSignOut: () => void }) {
   const { signer, balances, balanceError, snap } = session
   const [menu, setMenu] = useState(false)
-  if (!signer) return <button className="button primary sm" onClick={session.openConnect}>Connect wallet</button>
+  if (!signer) return <button className="button primary sm" aria-label="Connect wallet" onClick={session.openConnect}>Connect<span className="connect-word"> wallet</span></button>
   const held = snap.vaults.filter(v => (balances?.shares[v.id] ?? 0) > 0)
   return <Popover.Root open={menu} onOpenChange={setMenu}>
     <Popover.Trigger className={`account-button ${signer.kind}`}>

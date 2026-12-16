@@ -53,12 +53,14 @@ img { display: block }
 .bar { height: 72px; display: flex; align-items: center; gap: 40px }
 .brand { display: flex; align-items: center; color: var(--ink) }
 .brand .lockup { display: block; width: auto }
-.topbar nav { display: flex; align-items: center; gap: 2px }
-.topbar nav a { height: 38px; display: inline-flex; align-items: center; padding: 0 14px; border-radius: 999px; color: var(--muted); font-weight: 500; transition: color .15s }
-.topbar nav a:hover { color: var(--ink) }
-.topbar nav [aria-current="page"] { color: var(--ink); background: var(--raised) }
+.bar > nav { display: flex; align-items: center; gap: 2px }
+.bar > nav a { height: 38px; display: inline-flex; align-items: center; padding: 0 14px; border-radius: 999px; color: var(--muted); font-weight: 500; transition: color .15s }
+.bar > nav a:hover { color: var(--ink) }
+.bar > nav [aria-current="page"] { color: var(--ink); background: var(--raised) }
 .account { margin-left: auto; display: flex; align-items: center; gap: 16px }
-.network { font-size: 13px; color: var(--muted); white-space: nowrap }
+.net-switch > * { height: 34px; padding: 0 14px; border-radius: 999px; display: inline-flex; align-items: center; color: var(--muted); font-weight: 500; font-size: 14px; white-space: nowrap }
+.net-switch a:hover { color: var(--ink) }
+.net-switch .on { color: var(--ink); font-weight: 600; background: var(--thumb); box-shadow: inset 0 0 0 1px #888890 }
 .account-button { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: 999px; background: var(--raised); font: 500 14px var(--mono) }
 .account-button small { font-family: var(--font); color: var(--muted) }
 .account-button:hover { background: var(--thumb) }
@@ -500,6 +502,9 @@ table.vaults { width: 100%; border-collapse: collapse }
   .how ol { grid-template-columns: repeat(2, minmax(0, 1fr)) }
 }
 @media (max-width: 960px) {
+  /* the G alone, so the network switch and wallet button fit beside it */
+  .brand { width: 26px; overflow: hidden; flex-shrink: 0 }
+  .brand .lockup { max-width: none; flex-shrink: 0 }
   .account-button small { display: none }
   .account-button.test small { display: inline }
   .account-button.test > span { display: none }
@@ -507,7 +512,7 @@ table.vaults { width: 100%; border-collapse: collapse }
   .vault-main { display: contents }
   .vault-side { position: static; order: 1 }
   .vault-main > :not(.chart-card) { order: 2 }
-  .topbar nav a { padding: 0 8px }
+  .bar > nav a { padding: 0 8px }
   .bar { gap: 20px }
   .hero { grid-template-columns: minmax(0, 1fr); gap: 18px }
   .hero-deposit { position: static }
@@ -538,6 +543,11 @@ table.vaults { width: 100%; border-collapse: collapse }
   .phone-only { display: grid }
   .wide-only { display: none }
 }
+@media (max-width: 760px) {
+  .bar > nav a { padding: 0 6px }
+  .net-switch > * { height: 28px; padding: 0 10px; font-size: 13px }
+  .connect-word { display: none }
+}
 @media (max-width: 640px) {
   .modal { top: auto; bottom: 0; left: 0; translate: none; width: 100%; max-height: 90dvh; border-radius: 24px 24px 0 0; padding-bottom: calc(22px + env(safe-area-inset-bottom)) }
   .modal[data-starting-style], .modal[data-ending-style] { opacity: 0; transform: translateY(16px) }
@@ -553,7 +563,9 @@ table.vaults { width: 100%; border-collapse: collapse }
   body { padding-bottom: calc(64px + env(safe-area-inset-bottom)) }
   .bar, .shell, .footer, .shell.wide, .shell.wide + .footer { width: calc(100% - 32px) }
   .bar { height: 56px }
-  .topbar nav, .network { display: none }
+  .bar > nav { display: none }
+  .bar { gap: 12px }
+  .account { gap: 8px }
   .tabbar { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); position: fixed; inset: auto 0 0; z-index: 30; background: var(--surface); padding-bottom: env(safe-area-inset-bottom) }
   .tabbar a { display: grid; justify-items: center; gap: 2px; padding: 9px 0 8px; font-size: 12px; font-weight: 500; color: var(--muted) }
   .tabbar [aria-current="page"] { color: var(--ink) }

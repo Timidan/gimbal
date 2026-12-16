@@ -6,9 +6,9 @@ GnoSwap liquidity that stays on the price: deposit GNOT into a vault that keeps 
 
 *The home page on testnet `onyx-1` (gimbal.timidan.xyz), with the test account signing.*
 
-Gimbal is live on Gno.land mainnet (`gnoland-1`): [vault realm `r/gimbal`](https://gno.land/r/g10u9tx2dlqmyct604nej6t36z6ncuwhp4hhe3ct/gimbal), [library `p/gimbal`](https://gno.land/p/g10u9tx2dlqmyct604nej6t36z6ncuwhp4hhe3ct/gimbal), [strategy realm `r/gimbal_momentum`](https://gno.land/r/g10u9tx2dlqmyct604nej6t36z6ncuwhp4hhe3ct/gimbal_momentum). Its three vaults are open and hold no deposits yet; receipts below.
+Gimbal is live on Gno.land mainnet (`gnoland-1`), with its own copy of the app at **[mainnet.gimbal.timidan.xyz](https://mainnet.gimbal.timidan.xyz)**, where you deposit GNOT from the Adena wallet: [vault realm `r/gimbal`](https://gno.land/r/g10u9tx2dlqmyct604nej6t36z6ncuwhp4hhe3ct/gimbal), [library `p/gimbal`](https://gno.land/p/g10u9tx2dlqmyct604nej6t36z6ncuwhp4hhe3ct/gimbal), [strategy realm `r/gimbal_momentum`](https://gno.land/r/g10u9tx2dlqmyct604nej6t36z6ncuwhp4hhe3ct/gimbal_momentum). Its three vaults are open and hold no deposits yet; receipts below.
 
-Try the app at **[gimbal.timidan.xyz](https://gimbal.timidan.xyz)**. It runs on testnet `onyx-1`, where the Test account deposits without a wallet and Gimbal is also live: [vault realm `r/gimbal`](https://onyx.testnets.gno.land/r/g10u9tx2dlqmyct604nej6t36z6ncuwhp4hhe3ct/gimbal), [library `p/gimbal`](https://onyx.testnets.gno.land/p/g10u9tx2dlqmyct604nej6t36z6ncuwhp4hhe3ct/gimbal), [strategy realm `r/gimbal_demo`](https://onyx.testnets.gno.land/r/g10u9tx2dlqmyct604nej6t36z6ncuwhp4hhe3ct/gimbal_demo). It was called Keel until 13 Dec 2026; that build's receipts are kept below. Video: [youtu.be/GEoZaIDvmKs](https://youtu.be/GEoZaIDvmKs).
+To try it without a wallet, open **[gimbal.timidan.xyz](https://gimbal.timidan.xyz)**. It runs on testnet `onyx-1`, where the Test account deposits for you and Gimbal is also live: [vault realm `r/gimbal`](https://onyx.testnets.gno.land/r/g10u9tx2dlqmyct604nej6t36z6ncuwhp4hhe3ct/gimbal), [library `p/gimbal`](https://onyx.testnets.gno.land/p/g10u9tx2dlqmyct604nej6t36z6ncuwhp4hhe3ct/gimbal), [strategy realm `r/gimbal_demo`](https://onyx.testnets.gno.land/r/g10u9tx2dlqmyct604nej6t36z6ncuwhp4hhe3ct/gimbal_demo). The Testnet / Mainnet switch at the top of each site opens the other. It was called Keel until 13 Dec 2026; that build's receipts are kept below. Video: [youtu.be/GEoZaIDvmKs](https://youtu.be/GEoZaIDvmKs).
 
 ## How it works
 
@@ -38,7 +38,7 @@ Try the app at **[gimbal.timidan.xyz](https://gimbal.timidan.xyz)**. It runs on 
 - `r/gimbal_momentum/`: a separate realm that registers a strategy.
 - `scripts/gimbal-keeper.mjs`: a keeper bot with no dependencies. It reads every vault and calls `Rebalance` where allowed.
 - `scripts/fork-mainnet.sh`, `scripts/fork-seed.sh`: the local mainnet fork described below.
-- `deploy/`: the Dockerfile and compose file the hosted app runs from.
+- `deploy/`: the Dockerfile and compose file both hosted copies run from (`onyx-1` and `gnoland-1`, same image).
 - `probe/`: the first GnoSwap probe (wrap, swap, mint, reposition), run under the name Keel; results in `docs/probe-results.md`.
 - `web/`: the app (Vite, React, an Express API). Vaults, a vault page, Portfolio, Strategies, Keeper and Create a vault. On testnets a server-held test account can sign small deposits; on `gnoland-1` every write goes through Adena and the test account is off.
 

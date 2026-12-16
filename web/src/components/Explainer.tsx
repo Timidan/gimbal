@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { getPrices, type PricePoint } from '../lib/api'
 import { band, policyParams } from '../lib/clmm'
-import { strategyName } from '../lib/tokens'
+import { strategyName, usdIsMainnet } from '../lib/tokens'
 import { RangeChart, type RangeStep } from './RangeChart'
 
 const toTick = (p: number) => Math.log(p) / Math.log(1.0001)
@@ -32,7 +32,7 @@ export function Explainer({ pool, policy }: { pool: string; policy: string }) {
   if (!points) return <figure className="explainer loading-chart" aria-busy="true" />
   if (!sim) return null
   return <figure className="explainer">
-    <p className="sim-head"><strong>Historical simulation</strong> on GnoSwap mainnet’s daily GNOT/GNS closes, {day(points[0].time)} to {day(points.at(-1)!.time)}. Not the live testnet price. <span className="key price-key">Daily close</span></p>
+    <p className="sim-head"><strong>Historical simulation</strong> on GnoSwap mainnet’s daily GNOT/GNS closes, {day(points[0].time)} to {day(points.at(-1)!.time)}.{!usdIsMainnet() && ' Not the live testnet price.'} <span className="key price-key">Daily close</span></p>
     <figcaption>
       <div className="lane">
         <span className="key gimbal-key">{strategyName(policy)} with Gimbal</span>

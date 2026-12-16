@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Rebuilds the app and redeploys it to LuxVPS (~/gimbal, container gimbal-web). Leaves data/ and keystore/ alone.
+# Rebuilds the app and redeploys it to LuxVPS (~/gimbal, containers gimbal-web on onyx-1 and gimbal-mainnet on gnoland-1). Leaves data/ and keystore/ alone.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 (cd web && npx vite build --logLevel warn)
