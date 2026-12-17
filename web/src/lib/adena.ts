@@ -76,6 +76,7 @@ export function deposit(
   token0Key = 'gno.land/r/gnoland/wugnot.wugnot',
   token1Key = 'gno.land/r/gnoswap/gns.GNS',
   wrapGnot = true,
+  minShares = 0,
 ) {
   const msgs: unknown[] = []
   const r0 = tokenRealm(token0Key)
@@ -88,7 +89,7 @@ export function deposit(
     if (wrapGnot && r1 === WUGNOT) msgs.push(call(caller, WUGNOT, 'Deposit', [], `${amt1}ugnot`))
     msgs.push(call(caller, r1, 'Approve', [realmAddr, amt1]))
   }
-  msgs.push(call(caller, realm, 'Deposit', [vaultId, amt0, amt1, 0, 0]))
+  msgs.push(call(caller, realm, 'Deposit', [vaultId, amt0, amt1, minShares, 0]))
   return run('Deposit', msgs)
 }
 

@@ -145,7 +145,12 @@ function Deposit({ session, vault }: { session: Session; vault: Vault }) {
   const q = quote?.data
   // Value after the fitting swap the vault makes first, at the pool price; shares are that part of the vault.
   const fitted = q ? (q.zeroForOne ? units(raw0 - q.swapIn) * h.price + units(raw1 + q.estOut) : units(raw0 + q.estOut) * h.price + units(raw1 - q.swapIn)) : value
-  const estShares = vault.totalSupply && h.value ? (fitted / h.value) * units(vault.totalSupply) : null
+  // An empty vault mints the deposit's value in raw token0, less 1,000 locked shares (p/gimbal CalcMintShares).
+  const rawShares = vault.totalSupply ? (h.value ? (fitted / h.value) * vault.totalSupply : null)
+    : q ? (fitted / h.price) * 1e6 - 1000 : null
+  const estShares = rawShares != null && rawShares > 0 ? units(rawShares) : null
+  // Deposit reverts below 99% of the quote: room for fees the vault collects first and a slightly stale price.
+  const minShares = !test && estShares != null ? Math.floor(rawShares! * 0.99) : 0
 
   const menu = !test && <Menu.Root>
     <Menu.Trigger className="token-chip select"><TokenIcon token={choice === 'GNS' ? t1 : in0} size={22} />{choice === 'BOTH' ? in0.symbol : choice === 'GNS' ? t1.symbol : in0.symbol}<CaretDown size={14} /></Menu.Trigger>
@@ -194,10 +199,11 @@ function Deposit({ session, vault }: { session: Session; vault: Vault }) {
       lines={<div className="review-lines">
         <div><small>You deposit</small><strong>{raw0 > 0 && <><TokenIcon token={in0} size={22} />{fmt(units(raw0), 6)} {in0.symbol}</>}{raw0 > 0 && raw1 > 0 && ' + '}{raw1 > 0 && <><TokenIcon token={t1} size={22} />{fmt(units(raw1), 6)} {t1.symbol}</>}</strong><Usd parts={[[units(raw0), in0], [units(raw1), t1]]} /></div>
         {estShares != null && <div><small>You receive</small><strong><TokenIcon token={shareToken(vault)} size={22} />≈ {fmt(estShares)} {vault.symbol}</strong></div>}
+        {minShares > 0 && <div><small><Term tip="If the pool moves and the vault would mint fewer shares, the whole transaction reverts. Only the network fee is spent.">At least</Term></small><strong>{fmt(units(minShares))} {vault.symbol}</strong></div>}
       </div>}
       run={() => session.send(() => test
         ? postDemo('deposit', { vaultId: vault.id, amt0: raw0, amt1: raw1 })
-        : wallet.deposit(signer!.address, snap.activeRealmPath, snap.realmAddr!, vault.id, raw0, raw1, key0, key1, wrap), { quiet: true })
+        : wallet.deposit(signer!.address, snap.activeRealmPath, snap.realmAddr!, vault.id, raw0, raw1, key0, key1, wrap, minShares), { quiet: true })
         .then(r => { if (r?.ok) { setA(''); setB('') } return r })} />
   </>
 }
