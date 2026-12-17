@@ -3,6 +3,7 @@ import { ArrowSquareOut, Check } from '@phosphor-icons/react'
 import type { TxOk } from '../lib/api'
 import type { Session } from '../lib/session'
 import { GNOT, GNS, holdings, pairOf, pct, shareToken, short, vaultName, units, WUGNOT } from '../lib/tokens'
+import { SITES } from './Shell'
 import { statusOf } from './VaultPage'
 import { Amt, Notice, Pair, Usd } from './ui'
 
@@ -10,7 +11,9 @@ export function Portfolio({ session, recent }: { session: Session; recent: TxOk[
   const { snap, signer, balances } = session
   if (!signer) return <div className="page">
     <header className="page-head"><div><h1>Portfolio</h1></div></header>
-    <Notice title="Connect to see your vault shares" action={<button className="button primary sm" onClick={session.openConnect}>Connect wallet</button>} />
+    <Notice title="Connect to see your vault shares" action={<button className="button primary sm" onClick={session.openConnect}>Connect wallet</button>}>
+      {snap.chainId === 'gnoland-1' && <>No wallet? <a className="link" href={`${SITES[0][2]}/#/portfolio`}>The testnet app</a> shows a test account's shares.</>}
+    </Notice>
   </div>
 
   const rows = snap.vaults.map(v => {

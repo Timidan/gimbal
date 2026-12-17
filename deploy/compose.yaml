@@ -28,6 +28,24 @@ services:
     networks: [public_proxy]
     cpus: 0.5
     mem_limit: 384m
+  # Calls Rebalance on gnoland-1 when a vault is ready, signing with the key in ./keystore.
+  # `docker compose up -d` leaves it alone; start it with `docker compose --profile keeper up -d keeper`.
+  keeper:
+    profiles: [keeper]
+    image: gimbal-web
+    container_name: gimbal-keeper
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      GIMBAL_CHAIN_ID: gnoland-1
+      GIMBAL_RPC: https://rpc.gno.land:443
+    volumes:
+      - ./keystore:/root/.config/gno
+    command: ["node", "/app/scripts/gimbal-keeper.mjs", "--execute", "--interval", "30"]
+    logging:
+      options: { max-size: "5m", max-file: "2" }
+    cpus: 0.25
+    mem_limit: 128m
 networks:
   public_proxy:
     external: true

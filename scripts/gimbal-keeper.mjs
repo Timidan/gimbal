@@ -106,6 +106,9 @@ function broadcast(realm, func, fnArgs, gasWanted, gasFee, pass) {
   })
 }
 
+// A vault whose Rebalance just failed waits 10 minutes, so a repeat failure can't keep spending the fee.
+const failedAt = new Map()
+
 async function tick(pass) {
   const realm = REALM
   // One read per vault, so a vault whose strategy fails doesn't stop the others.
@@ -119,7 +122,12 @@ async function tick(pass) {
   for (const v of vaults) {
     console.log(`  vault #${v.id} ${v.symbol.padEnd(8)} spot=${v.spot} twap=${v.twap} range=[${v.lower},${v.upper}) ready=${v.canRebalance} (${v.rebalanceNote})`)
     if (execute && v.canRebalance) {
+      if (Date.now() - (failedAt.get(v.id) ?? 0) < 600000) {
+        console.log(`    -> Rebalance(#${v.id}) skipped: it failed less than 10 minutes ago`)
+        continue
+      }
       const res = await broadcast(realm, 'Rebalance', [v.id, 0], 700000000, '700000ugnot', pass)
+      if (!res.ok) failedAt.set(v.id, Date.now())
       console.log(`    -> Rebalance(#${v.id}): ok=${res.ok} tx=${res.hash || res.raw.slice(0, 140)}`)
     }
   }

@@ -56,7 +56,7 @@ export function Header({ route, session, chainId, onSignOut }: { route: string; 
 }
 
 /** Testnet and mainnet run as two copies of the app; the other one opens on the same page. */
-const SITES = [['onyx-1', 'Testnet', 'https://gimbal.timidan.xyz'], ['gnoland-1', 'Mainnet', 'https://mainnet.gimbal.timidan.xyz']] as const
+export const SITES = [['onyx-1', 'Testnet', 'https://gimbal.timidan.xyz'], ['gnoland-1', 'Mainnet', 'https://mainnet.gimbal.timidan.xyz']] as const
 
 function NetworkSwitch({ chainId, route }: { chainId: string; route: string }) {
   return <nav className="segmented net-switch" aria-label="Network">

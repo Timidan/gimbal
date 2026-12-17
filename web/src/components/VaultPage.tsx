@@ -210,7 +210,7 @@ export function VaultPage({ session, vault }: { session: Session; vault: Vault }
         ? <ul className="history">{vault.history.map((r, i) => {
           const receipt = vault.receipts?.find(x => x.time != null && Math.abs(x.time - r.time) <= 2)
           return <li key={i}>
-            <span>{new Date(r.time * 1000).toLocaleString()}</span>
+            <span>{when(r.time)}</span>
             <span>Moved to {fmt(p(r.lower), 5)} – {fmt(p(r.upper), 5)} {unit}</span>
             <span>NFT #{r.posId}</span>
             {receipt ? <a className="link" href={receipt.explorerUrl} target="_blank" rel="noreferrer">Block {receipt.height.toLocaleString('en-US')} <ArrowSquareOut size={13} /></a> : <span />}
