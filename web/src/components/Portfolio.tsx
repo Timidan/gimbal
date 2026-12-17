@@ -64,7 +64,7 @@ export function Portfolio({ session, recent }: { session: Session; recent: TxOk[
       <div className="card-head"><h2>This session</h2></div>
       {recent.length ? <ul className="receipts">{recent.map(tx => <li key={tx.txHash}>
         <Check size={16} weight="bold" className="good" />
-        <span>{tx.func}<small>Block {tx.height.toLocaleString('en-US')}</small></span>
+        <span>{tx.func}<small>{tx.height ? `Block ${tx.height.toLocaleString('en-US')}` : 'Submitted'}</small></span>
         <a href={tx.explorerUrl} target="_blank" rel="noreferrer">Gnoscan <ArrowSquareOut size={14} /></a>
       </li>)}</ul> : <p className="empty">None yet.</p>}
     </section>
