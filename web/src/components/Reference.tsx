@@ -9,15 +9,20 @@ export type Page = 'Transactions' | 'How it works'
 
 type Receipt = { func: string; height: number; gasUsed: number; txHash: string; explorerUrl: string }
 
-/** Gimbal's onyx-1 receipts: the README table under "### Testnet receipts (`onyx-1`)". */
-const current: Receipt[] = (readme.split('### Testnet receipts (`onyx-1`)\n')[1]?.split('\n### ')[0] ?? '').split('\n')
+/** Gimbal's receipts on one chain: the README table under the given heading. */
+const table = (heading: string, chainId: string): Receipt[] => (readme.split(`### ${heading}\n`)[1]?.split('\n### ')[0] ?? '').split('\n')
   .map(row => row.split('|').map(cell => cell.trim()))
   .filter(([, , block, , link]) => /^\d+$/.test(block ?? '') && /txhash=/.test(link ?? ''))
   .map(([, action, block, gas, link]) => {
     const txHash = decodeURIComponent(link.match(/txhash=([^&)]+)/)![1])
-    return { func: action.replaceAll('`', ''), height: Number(block), gasUsed: Number(gas.replaceAll(',', '')), txHash, explorerUrl: explorerUrl(txHash, 'onyx-1') }
+    return { func: action.replaceAll('`', ''), height: Number(block), gasUsed: Number(gas.replaceAll(',', '')), txHash, explorerUrl: explorerUrl(txHash, chainId) }
   })
   .sort((a, b) => b.height - a.height)
+
+const RECORDED: Record<string, Receipt[]> = {
+  'onyx-1': table('Testnet receipts (`onyx-1`)', 'onyx-1'),
+  'gnoland-1': table('Mainnet receipts (`gnoland-1`)', 'gnoland-1'),
+}
 
 /** Earlier receipts, from before the rename, kept as an archive. */
 const archive: Receipt[] = proofs.split('\n')
@@ -39,14 +44,15 @@ function Rows({ list }: { list: Receipt[] }) {
   </ul>
 }
 
-function Receipts({ recent }: { recent: TxOk[] }) {
+function Receipts({ recent, chainId }: { recent: TxOk[]; chainId: string }) {
+  const recorded = RECORDED[chainId] ?? []
   return <>
-    <p>Transactions from this session, then Gimbal's recorded onyx-1 receipts. Each link opens Gnoscan.</p>
-    <Rows list={[...recent, ...current]} />
-    <details className="source">
+    <p>Transactions from this session{recorded.length > 0 && <>, then Gimbal's recorded {chainId === 'gnoland-1' ? 'mainnet' : chainId} receipts</>}. Each link opens Gnoscan.</p>
+    <Rows list={[...recent, ...recorded]} />
+    {chainId === 'onyx-1' && <details className="source">
       <summary>Earlier receipts, under the name Keel</summary>
       <Rows list={archive} />
-    </details>
+    </details>}
   </>
 }
 
@@ -61,7 +67,7 @@ function Guide() {
   </div>
 }
 
-export function Reference({ page, recent, close }: { page: Page | null; recent: TxOk[]; close: () => void }) {
+export function Reference({ page, recent, chainId, close }: { page: Page | null; recent: TxOk[]; chainId: string; close: () => void }) {
   return <Dialog.Root open={!!page} onOpenChange={open => { if (!open) close() }}>
     <Dialog.Portal>
       <Dialog.Backdrop className="backdrop" />
@@ -70,7 +76,7 @@ export function Reference({ page, recent, close }: { page: Page | null; recent: 
           <Dialog.Title>{page}</Dialog.Title>
           <Dialog.Close aria-label="Close"><X size={20} /></Dialog.Close>
         </div>
-        {page === 'Transactions' ? <Receipts recent={recent} /> : <Guide />}
+        {page === 'Transactions' ? <Receipts recent={recent} chainId={chainId} /> : <Guide />}
       </Dialog.Popup>
     </Dialog.Portal>
   </Dialog.Root>

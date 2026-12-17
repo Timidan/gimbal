@@ -54,7 +54,7 @@ To try it without a wallet, open **[gimbal.timidan.xyz](https://gimbal.timidan.x
 
 ### Replay on mainnet prices
 
-The home page replays GnoSwap mainnet's daily GNOT/GNS closes from 16 Sep to 13 Dec 2026 through the selected vault's settings (`web/src/components/Explainer.tsx`, a TypeScript copy of `p/gimbal`'s band rule). It opens on Narrow: a range set once around the first close holds 1 of 89 closes in range, and the same range moved by Gimbal holds 84 of 89, with 7 moves. Tight gives 1 and 85 of 89, with 6 moves.
+The home page replays GnoSwap mainnet's daily GNOT/GNS closes from 16 Sep to the latest close through the selected vault's settings (`web/src/components/Explainer.tsx`, a TypeScript copy of `p/gimbal`'s band rule), so its counts grow by one close a day. On the closes to 13 Dec 2026, a Narrow range set once around the first close holds 1 of 89 closes in range, and the same range moved by Gimbal holds 84 of 89, with 7 moves. Tight gives 1 and 85 of 89, with 6 moves. On the closes to 16 Dec the page shows 87 of 92 for Narrow and 88 of 92 for Tight.
 
 Most of that gap is one price move in late September. Started on 27 Sep, a fixed Tight range holds all 78 closes, the same as Gimbal; a fixed Narrow range holds 18 of 78 against Gimbal's 77. It is a simulation on daily closes, not a record of trading or of fees earned.
 

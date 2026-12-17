@@ -80,7 +80,7 @@ export function CreateVault({ session }: { session: Session }) {
         </div>
         {invalid && <Notice tone="warn" title={invalid} />}
         <p>{signer?.kind === 'test' ? 'The test account' : 'Your wallet'} becomes the vault's manager. Creating it deposits nothing.</p>
-        <button className="button primary block" disabled={!params.name || !symbol || !!invalid || sending || session.busy} onClick={create}>
+        <button className="button primary block" disabled={(!!signer && (!params.name || !symbol || !!invalid)) || sending || session.busy} onClick={create}>
           {sending && <Spinner />}{!signer ? 'Connect to create' : !params.name ? 'Enter a name' : !symbol ? 'Enter a symbol' : 'Create vault'}
         </button>
       </section>

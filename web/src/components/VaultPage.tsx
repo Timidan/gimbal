@@ -11,7 +11,10 @@ import { RangeChart, type Hover, type RangeStep } from './RangeChart'
 import { Amt, Explain, Notice, Pair, Segmented, Spinner, Term, Tip, Usd } from './ui'
 
 const NOTES: Record<string, string> = {
+  '5-min average within trigger': 'The 5-minute average is between the trigger lines, so the range stays where it is.',
   'spot within hysteresis band': 'The price is between the trigger lines, so the range stays where it is.',
+  'new range would exclude the 5-min average': 'The price has run ahead of its 5-minute average. The range moves once the average catches up.',
+  'new range too far from the 5-min average': 'The price has run ahead of its 5-minute average. The range moves once the average catches up.',
   'no active position yet': 'No position yet. The first deposit opens one.',
   'rebalance cooldown': 'The range moved a moment ago. It waits out the cooldown before moving again.',
   'spot exceeds TWAP deviation': 'The price jumped away from its 5-minute average. The range moves once the average catches up, so a short spike can’t force a move.',
@@ -188,7 +191,7 @@ export function VaultPage({ session, vault }: { session: Session; vault: Vault }
       <div className="checks">
         <h3>{vault.canRebalance ? 'Ready to move' : 'Holding'}</h3>
         <p>{vault.posId
-          ? <>Gimbal keeps this range while the price stays between <strong>{fmt(p(trigLo), 5)}</strong> and <strong>{fmt(p(trigHi), 5)}</strong>. {NOTES[vault.rebalanceNote] ?? vault.rebalanceNote}</>
+          ? <>Gimbal keeps this range while the price stays between <strong>{fmt(p(trigLo), 5)}</strong> and <strong>{fmt(p(trigHi), 5)}</strong>. {vault.canRebalance ? 'The 5-minute average has crossed a trigger line, so anyone can call Rebalance now.' : NOTES[vault.rebalanceNote] ?? vault.rebalanceNote}</>
           : NOTES[vault.rebalanceNote] ?? vault.rebalanceNote}</p>
         <ul>
           {checks.map((c, i) => <li key={i} className={c.hold ? 'hold' : c.ok ? 'pass' : 'fail'}>

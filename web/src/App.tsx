@@ -163,7 +163,7 @@ export default function App() {
     <ConnectDialog open={connectOpen} close={() => setConnectOpen(false)} snap={snap} connecting={connecting}
       keeper={snap?.keeper} onAdena={connectAdena}
       onTest={s => { setSigner(s); localStorage.setItem('gimbal-signer', 'test'); setConnectOpen(false) }} />
-    <Reference recent={recent} page={page} close={() => setPage(null)} />
+    <Reference recent={recent} page={page} chainId={snap?.chainId ?? ''} close={() => setPage(null)} />
     <Toaster position="bottom-right" theme="dark" mobileOffset={{ bottom: 'calc(76px + env(safe-area-inset-bottom))' }} />
   </Tooltip.Provider></MotionConfig>
 }

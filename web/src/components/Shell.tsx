@@ -78,7 +78,7 @@ export function TabBar({ route }: { route: string }) {
 function AccountButton({ session, onSignOut }: { session: Session; onSignOut: () => void }) {
   const { signer, balances, balanceError, snap } = session
   const [menu, setMenu] = useState(false)
-  if (!signer) return <button className="button primary sm" aria-label="Connect wallet" onClick={session.openConnect}>Connect<span className="connect-word"> wallet</span></button>
+  if (!signer) return <button className="button primary sm" aria-label="Connect wallet" onClick={session.openConnect}><span>Connect<span className="connect-word"> wallet</span></span></button>
   const held = snap.vaults.filter(v => (balances?.shares[v.id] ?? 0) > 0)
   return <Popover.Root open={menu} onOpenChange={setMenu}>
     <Popover.Trigger className={`account-button ${signer.kind}`}>
@@ -102,7 +102,7 @@ function AccountButton({ session, onSignOut }: { session: Session; onSignOut: ()
             {held.map(v => <li key={v.id}><TokenIcon token={shareToken(v)} />{v.symbol}<span>{fmt(units(balances.shares[v.id]))}</span></li>)}
           </ul> : <p className="muted">{balanceError ? 'Balances unavailable' : <><Spinner size={14} /> Loading balances</>}</p>}
           <div className="menu-actions">
-            <a href={`https://gnoscan.io/accounts/${signer.address}?chainId=${snap.chainId}`} target="_blank" rel="noreferrer">Gnoscan <ArrowSquareOut size={14} /></a>
+            <a href={`https://gnoscan.io/account/${signer.address}?chainId=${snap.chainId}`} target="_blank" rel="noreferrer">Gnoscan <ArrowSquareOut size={14} /></a>
             <button onClick={() => { setMenu(false); session.openConnect() }}>Switch</button>
             <button onClick={onSignOut}><SignOut size={14} /> Disconnect</button>
           </div>
@@ -134,7 +134,7 @@ export function ConnectDialog({ open, close, snap, connecting, onAdena, onTest, 
           <span className="option-icon"><Flask size={18} /></span>
           <span><strong>Test account</strong><small>Funded by Gimbal on {snap!.chainId}. Deposits up to 0.1 GNOT.</small></span>
         </button>}
-        <p className="fine">No Adena yet? <a href="https://adena.app" target="_blank" rel="noreferrer">Get the extension</a></p>
+        <p className="fine">No Adena yet? <a href="https://adena.app" target="_blank" rel="noreferrer">Get the extension</a>{snap?.chainId === 'gnoland-1' && <>, or <a href={SITES[0][2]}>try the testnet app</a>, where a test account signs for you</>}</p>
       </Dialog.Popup>
     </Dialog.Portal>
   </Dialog.Root>

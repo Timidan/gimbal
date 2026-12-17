@@ -8,7 +8,10 @@ import { statusOf } from './VaultPage'
 import { Notice, Pair, Spinner, Term } from './ui'
 
 const REASONS: Record<string, string> = {
+  '5-min average within trigger': '5-min average is inside the trigger lines',
   'spot within hysteresis band': 'Price is inside the trigger lines',
+  'new range would exclude the 5-min average': 'Waiting for the 5-min average',
+  'new range too far from the 5-min average': 'Waiting for the 5-min average',
   'no active position yet': 'No position yet',
   'rebalance cooldown': 'Cooling down',
   'spot exceeds TWAP deviation': 'Waiting for the 5-min average',
@@ -50,6 +53,9 @@ export function Keeper({ session }: { session: Session }) {
     getKeeperScript().then(d => live && setScript(d)).catch(e => live && setError(e.message))
     return () => { live = false }
   }, [])
+  // The script defaults to onyx-1; on any other chain the commands must name it.
+  const { chainId, rpc } = session.snap
+  const env = chainId === 'onyx-1' || !rpc ? '' : `GIMBAL_RPC=${rpc} GIMBAL_CHAIN_ID=${chainId} `
   return <div className="page">
     <header className="page-head">
       <div>
@@ -69,8 +75,8 @@ export function Keeper({ session }: { session: Session }) {
     <section className="card bot">
       <div className="card-head"><h2>Run a keeper bot</h2></div>
       <Notice title="The bot signs with your own key">It checks every vault every 30 seconds and calls Rebalance when one is ready. Run it from a clone of <a className="link" href="https://github.com/Timidan/gimbal#run-it" target="_blank" rel="noreferrer">the repository</a> with a funded gnokey key, and start with a dry run.</Notice>
-      <Code command label="Dry run" source="node scripts/gimbal-keeper.mjs --once --dry-run" />
-      <Code command label="Run" source="node scripts/gimbal-keeper.mjs --execute" />
+      <Code command label="Dry run" source={`${env}node scripts/gimbal-keeper.mjs --once --dry-run`} />
+      <Code command label="Run" source={`${env}node scripts/gimbal-keeper.mjs --execute`} />
       {script?.source ? <details className="source"><summary>Read the full script</summary><Code label={script.filename} source={script.source} /></details>
         : error ? <p role="alert" className="error">{error}</p> : <p className="muted"><Spinner /> Loading the script</p>}
     </section>
