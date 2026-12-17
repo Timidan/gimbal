@@ -147,6 +147,10 @@ GIMBAL_RPC=http://127.0.0.1:26657 GIMBAL_CHAIN_ID=dev node scripts/gimbal-keeper
 - The app uses React, Vite, Express, Tailwind CSS, Base UI, Motion, Number Flow, Sonner, Phosphor Icons, [TradingView Lightweight Charts™](https://www.tradingview.com/) (Apache-2.0, also credited in the app's footer), and the Instrument Sans and Geist Mono fonts (SIL Open Font License, through Fontsource).
 - The GNOT, GNS and Adena marks in `web/public` belong to Gno.land, GnoSwap and Adena. Gimbal is an independent project, not run or endorsed by any of them.
 
+## Licence
+
+MIT; see [LICENSE](LICENSE). One file differs: `p/gimbal/math.gno` uses the Q128 constants of Uniswap v3's `TickMath` and is under GPL-2.0-or-later; see [LICENSES/GPL-2.0-or-later.txt](LICENSES/GPL-2.0-or-later.txt).
+
 ## Limits
 
 - The contracts are unaudited.
